@@ -126,5 +126,7 @@ async def stop(app) -> None:
         # A task that already died was logged by _on_done; don't fail shutdown over it.
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await task
-    _feed.close()
+    close = getattr(_feed, "close", None)
+    if callable(close):
+        close()  # LiveFeed extra (closes its DB pool); not part of the FeedReader protocol
     _feed = LiveFeed(snapshot=None, conninfo=None)

@@ -336,3 +336,26 @@ run's last tick.
   day. Locally, green's Legendary became car 3907, first seen during the schedule run.
 
 Up Next: A6 — feed health.
+
+## A2b — feed.stop() closes the feed only if it has close() (2026-11-21, ~18:00 ET)
+
+Commit: `A2b: feed.stop() closes the feed only if it has close()` (hash in `git log`).
+
+- `wl/a-feed` now contains `origin/main` (D1–D6, B1c–B1e), merged by the human (`adf3118`).
+- **Cause:** A2's `stop()` called `_feed.close()`, a `LiveFeed` extra that isn't in the frozen
+  `FeedReader` protocol. D's `tests/read/conftest.py` (correctly) puts a protocol-only `FakeFeed`
+  in `app.feed._feed` and runs the app lifespan, so every D test errored at teardown.
+- **Fix:** `stop()` calls `close()` only if the feed has one. New `tests/feed/test_lifecycle.py`
+  (2 tests, red-proofed). No other A code calls anything beyond the 5 protocol methods on
+  `_feed`/`get_feed()`, except `inspect.py`, which uses `LiveFeed` extras right after its own
+  embedded `_start()`.
+- **Full `make test`, before → after:** 232 passed, 1 failed, 62 errors (all `'FakeFeed' object has
+  no attribute 'close'`) → 233 passed on a fresh test DB; 232 passed and 1 failed when re-run on
+  the same DB. The 2 old B2 `/auth` failures are gone (B1e).
+- **Still open (A4b):** `tests/feed/test_stations.py::test_seed_matches_json` fails on any re-run
+  of the full suite on the same test DB. D's read fixtures truncate `stations` and seed 5 rows,
+  and migration `101` is never re-applied. The fix belongs in A's test (apply 101's SQL inside a
+  rolled-back transaction). D's fixture is fine. M1's `make db-reset` before each `make test`
+  hides it.
+
+Up Next: A4b (seed test independent of shared table state), then A6 — feed health.
