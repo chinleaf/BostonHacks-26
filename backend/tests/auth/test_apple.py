@@ -93,6 +93,30 @@ def test_bad_token_is_401_and_creates_no_user(client, db, fake_jwks, apple_key, 
     assert users_count(db) == 0
 
 
+def test_jwks_unavailable_is_contract_401(client, db, fake_jwks, apple_key, monkeypatch, caplog):
+    # The contract lists only 401 for /auth/apple; the real reason is logged, not returned.
+    async def unreachable() -> dict:
+        raise apple.AppleUnavailable("JWKS fetch failed: simulated timeout")
+
+    monkeypatch.setattr(apple, "_fetch_jwks", unreachable)
+    token = apple_token(apple_key)
+    with caplog.at_level("WARNING"):
+        r = sign_in(client, token)
+    assert r.status_code == 401
+    assert r.content == UNAUTHORIZED
+    assert users_count(db) == 0
+    assert "unavailable" in caplog.text
+    assert token not in caplog.text
+
+
+def test_empty_bundle_id_is_401(client, db, fake_jwks, apple_key, monkeypatch):
+    monkeypatch.setenv("APPLE_BUNDLE_ID", "")
+    r = sign_in(client, apple_token(apple_key))
+    assert r.status_code == 401
+    assert r.content == UNAUTHORIZED
+    assert users_count(db) == 0
+
+
 def test_jwks_cached_for_one_hour(client, db, fake_jwks, apple_key, monkeypatch):
     clock = [1000.0]
     monkeypatch.setattr(apple, "_monotonic", lambda: clock[0])

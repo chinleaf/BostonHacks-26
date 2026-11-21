@@ -51,3 +51,56 @@ Each machine runs its own dev-only TimescaleDB (`docker compose`, service `db`).
 8. **Docker Desktop is heavy.** WSL2 can use several GB of RAM. `docker compose stop db` frees it and keeps the data; `docker compose down -v` (= `make db-reset`) deletes it.
 
 Handoff: `README.md` is owned by D. D's agent 3 should copy this section into the README's local-setup part. B doesn't edit `README.md`.
+
+### 2026-11-21 (hour ~3): B2b Apple failures are always 401
+
+- Landed on `wl/b-catch` (created from `main` at B1c `37e7db9`; B2 itself went straight to `main`). `/auth/apple` now returns the contract's 401 (`error.json`) when Apple's JWKS is unreachable, where it used to return 503 `APPLE_UNAVAILABLE`, which is not in the frozen contract. An empty `APPLE_BUNDLE_ID` also returns 401; it used to be an unhandled `MissingSetting`, i.e. a 500. The specific reason is logged at WARNING and the token never is.
+- Kept as B2 shipped them (harmless): 10-hex-char Apple handle (`rider_` + 10), 60 s rate limit on unknown-`kid` refetches, `expires_at` read back from the minted token instead of a `tokens.expiry()` helper.
+- Local dev: use `127.0.0.1` in `.env` (see B1c). With `localhost`, the DB tests hang on Windows.
+- Deferred checks: a real Apple identity token from C2 (M1); everything else unchanged from B1.
+
+Up Next: B3 `verify()` as a pure function
+
+### 2026-11-21 (hour ~4): B3 verify() as a pure function
+
+- Landed on `wl/b-catch`: `app/catch/verify.py` (eight checks in `ReasonCode` order, first failure wins; no I/O, no clock, one `snapshot_age_s()` and one `trains_with_car()` call), `thresholds.py`, `geo.py` (haversine), `verify_cli.py`, `tests/catch/fakes.py` (synthetic S0–S9 1 km apart plus FAR 15 km north), `tests/catch/scenarios.json` (13 scenarios), `tests/catch/test_verify.py` (48 tests).
+- Semantic decisions:
+  - Radius = `max(RADIUS_M, ACCURACY_MULT * accuracy_m)`, capped at `ACCURACY_MULT * RADIUS_M` (800 m): `accuracy_m` is client-controlled.
+  - Station rule only if the fix is within the radius of its nearest station; otherwise an off-line fix would match any train near "its" station. All station comparisons use parent ids.
+  - `FIX_MAX_FUTURE` = 60 s (added): a future-dated fix is `STALE_LOCATION`, so it can't slide the proximity window.
+  - `SAME_TRAIN` = an accepted catch of a *different* car on the same vehicle+trip within `RIDE_WINDOW`; `DUPLICATE` = the same car within `RIDE_WINDOW`, whatever the trip.
+  - `TOO_FAST` considers all priors, accepted or rejected, since every attempt reports a position.
+  - `min_distance_m` is set on every verdict from `STALE_LOCATION` onward (window observations, else all observations), for B7.
+- Tested on the Windows clone, not WSL: B3 has no DB, HTTP or clock, so WSL wasn't needed.
+- Deferred checks: the invariants on A3's real fixture (B6); a real Apple token from C2 (M1); accepted catch through LiveFeed (M1); FEED_STALE from a real stall (A6, then M1); `make test-C` once C1 lands.
+
+Up Next: B4 POST /catch wiring and the ledger
+
+### 2026-11-21 (hour ~4.5): B3b TOO_FAST counts accepted priors only
+
+- Changed: check 8 (`TOO_FAST`) now skips rejected priors. A rejected attempt may be a poor GPS fix, and `PriorCatch` has no accuracy field (`types.py` is frozen), so counting it could lock an honest player out for up to `RIDE_WINDOW`. Accepted priors passed the proximity check, so their positions are trusted. Window, radius and speed rules are unchanged; no threshold changed.
+- Tests: new `test_too_fast_ignores_rejected_prior_so_honest_player_is_not_locked_out` and `test_too_fast_still_catches_teleport_after_accepted_prior`. Four existing TOO_FAST cases (incl. invariant 4's scenario) used a rejected prior and now use an accepted one on another vehicle and trip. New scenario `too_fast_ignores_rejected_prior` (14 scenarios).
+- Note for B7: `min_distance_m` is the distance to the nearest observation in the proximity window (else in all fetched observations), **not** to the matched observation, which is chosen closest in time.
+- Deferred checks unchanged from B3.
+
+Up Next: B4
+
+### 2026-11-21 (hour ~5): B4 POST /catch with store, idempotency and ledger
+
+- Landed on `wl/b-catch`: real `POST /catch` in `app/catch/router.py`, with all SQL in `app/catch/store.py`. It reads `now = feed.now()` once, then in one transaction: takes a per-user `pg_advisory_xact_lock`, looks up the idempotency key (another user's key gives 422), runs `verify()`, then inserts the `catches` row (`on conflict (idempotency_key) do nothing`). Accepted catches get ledger rows: `catch` = BASE (10), plus `discovery` = 2×BASE on a first catch of that car. `FEED_STALE` raises 503 and stores nothing; the DB's reason check refuses it too. Never SQL `now()`. `build_response` serves fresh and stored results identically and never exposes `min_distance_m`.
+- `feed_dep` / `stations_dep` are the injection points; tests override them with B3's fakes plus a `ClockedFeed`.
+- DB setup: Windows clone, Docker Desktop TimescaleDB (`127.0.0.1:5432`), tests on `tdex_test`. The live check ran uvicorn from a SelectorEventLoop launcher (`make run-api` uses Proactor on Windows, which psycopg async can't use).
+- **Blocked on main:** frozen `tests/core/test_stubs_match_contract.py` still expects stub bytes from `POST /catch`, so `make test-B` has 1 failure on this branch, the same situation B1c fixed for `/auth/*`. The merge captain must drop that case on `main` before M1.
+- Deferred: the accepted path against the real feed (M1).
+
+Up Next: B5 coins by tier
+
+### 2026-11-21 (hour ~6): B5 coins by tier with tier frozen at catch time
+
+- Landed on `wl/b-catch` (after the human merged `origin/main`, bringing in B1d and B1e): `insert_catch` copies `cars.tier` into `catches.tier_at_catch` in the same insert, inside the per-user-locked transaction (NULL for rejects and for unranked cars). `insert_ledger` pays `COINS[tier_at_catch]` (unranked pays Common), plus a `discovery` row of 2× on a first catch. `build_response` reads `tier` from `tier_at_catch`, never the current `cars` row, so a retry after a re-rank is byte-identical. `BASE = 10` is gone. No code path UPDATEs `catches` or `coin_ledger`.
+- B4's API tests now expect rare values (`COINS[Tier.RARE]`), because their seeded cars are rare.
+- DB setup unchanged from B4 (Windows clone, Docker Desktop, `127.0.0.1`).
+- Live: one Rare discovery for `btest1` in the dev DB → `tier_at_catch` rare, `sum(delta)` 120 (`catch` 40 + `discovery` 80); cleaned up afterwards.
+- Deferred: accepted path through LiveFeed (M1), real Apple token (M1), FEED_STALE from a real stall (A6, then M1), B6 fixture invariants, `make test-C`.
+
+Up Next: M1 merge (B is merge captain), then B6
