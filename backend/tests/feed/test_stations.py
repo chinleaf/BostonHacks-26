@@ -158,12 +158,51 @@ def test_real_data_terminal_tracks():
         assert idx.parent_of(track) is not None, track
 
 
-def test_seed_matches_json(test_db_url):
-    data = json.loads(DEFAULT_JSON.read_text(encoding="utf-8"))
+SEED_SQL = Path(__file__).resolve().parents[2] / "migrations" / "101_stations_seed.sql"
+_STATION_COLS = "stop_id, parent_stop_id, line, name, lat, lon"
+
+
+def seeded_station_rows(test_db_url: str) -> list[tuple]:
+    """Rows migration 101 produces, built in a transaction that is always rolled back.
+
+    The shared test DB's stations table can't be trusted: D's read fixtures truncate it and
+    seed their own rows, and migrate never re-applies 101. So apply 101's SQL to an empty
+    table, read it back, and roll back, leaving whatever was there untouched.
+    """
+    # autocommit off; force_rollback undoes the truncate and the seed on the way out
+    with psycopg.connect(test_db_url) as conn, conn.transaction(force_rollback=True):
+        conn.execute("truncate stations")
+        conn.execute(SEED_SQL.read_text(encoding="utf-8"))
+        return conn.execute("select stop_id, parent_stop_id, line, name from stations").fetchall()
+
+
+def assert_seed_matches(test_db_url: str, data: dict) -> None:
     expected = {r[:4] for r in seed_rows(data)}
-    with psycopg.connect(test_db_url) as conn:
-        got = set(
-            conn.execute("select stop_id, parent_stop_id, line, name from stations").fetchall()
-        )
-    assert got == expected
-    assert len(got) == len(seed_rows(data))
+    rows = seeded_station_rows(test_db_url)
+    assert len(rows) == len(seed_rows(data))
+    assert set(rows) == expected
+
+
+def test_seed_matches_json(test_db_url):
+    assert_seed_matches(test_db_url, json.loads(DEFAULT_JSON.read_text(encoding="utf-8")))
+
+
+def test_seed_check_ignores_table_contents(test_db_url):
+    """Regression (A4b): the check passes whatever other tests left in stations, and leaves it."""
+    with psycopg.connect(test_db_url, autocommit=True) as conn:
+        before = conn.execute(f"select {_STATION_COLS} from stations").fetchall()
+        try:
+            conn.execute("truncate stations")
+            conn.execute(
+                f"insert into stations ({_STATION_COLS}) values ('x', null, 'red', 'X', 0, 0)"
+            )
+            assert_seed_matches(test_db_url, json.loads(DEFAULT_JSON.read_text(encoding="utf-8")))
+            after = conn.execute(f"select {_STATION_COLS} from stations").fetchall()
+            assert after == [("x", None, "red", "X", 0.0, 0.0)]  # rolled back, not left seeded
+        finally:
+            conn.execute("truncate stations")
+            with conn.cursor() as cur:
+                cur.executemany(
+                    f"insert into stations ({_STATION_COLS}) values (%s, %s, %s, %s, %s, %s)",
+                    before,
+                )

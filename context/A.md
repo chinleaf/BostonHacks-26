@@ -359,3 +359,47 @@ Commit: `A2b: feed.stop() closes the feed only if it has close()` (hash in `git 
   hides it.
 
 Up Next: A4b (seed test independent of shared table state), then A6 — feed health.
+
+## M1 — A merged into main (2026-11-21, ~18:30 ET)
+
+- `main` merged `wl/a-feed` as `abe32f6 M1: merge wl/a-feed` (on top of D's `b24d9a3`), and
+  `92df4e2` updated `M1.md`. `wl/a-feed` was fast-forwarded to `origin/main` at `92df4e2`.
+- B and C are not on `main` yet (6 commits each). Trial merges onto `main` are conflict-free.
+- **Trial A+B** (throwaway worktree, nothing committed): the full suite gave 305 passed, plus only
+  the A4b failure below. B's real `verify()` against A's `FixtureFeed` and real `get_stations()`
+  accepted all 5 `SCENARIOS.md` catches with the right parent station (`place-masta`,
+  `place-state` ×3, `place-rsmnl`). The same catches from an off-route fix (Medford) got `TOO_FAR`.
+
+## A4b — seed test checks migration 101 in a rolled-back transaction (2026-11-21, ~18:40 ET)
+
+Commit: `A4b: seed test checks migration 101 in a rolled-back transaction` (hash in `git log`).
+
+- **Cause:** `test_seed_matches_json` read the shared test DB's `stations` table. D's read
+  fixtures (correctly) truncate it and seed 5 rows, and `migrate` never re-applies `101`, so every
+  re-run of the full suite on the same test DB failed (5 rows vs 409).
+- **Fix (test only):** a `seeded_station_rows()` helper truncates `stations`, runs the real
+  `101_stations_seed.sql`, reads it back and always rolls back (`force_rollback=True`).
+  `test_seed_matches_json` and the new `test_seed_check_ignores_table_contents` both use it.
+  `101` and `app/feed/stations.py` are unchanged.
+- **Red-proofs:**
+  - Helper reads the shared table (no truncate or seed): `assert 5 == 409` (seed test) and
+    `assert 1 == 409` (regression test, dummy row).
+  - JSON copy with `place-alfcl` renamed: `AssertionError` (sets differ).
+- **Full suite:** 234 passed on run 1, 234 on run 2 (same test DB), and 234 on a freshly dropped
+  `tdex_test`. 0 failed, 0 errors. ruff is clean.
+- **Rule for A's DB tests:** never assume a shared table's contents survive other workloads'
+  tests. Build what you check inside the test, or check it in a rolled-back transaction.
+
+### Deferred checks (carried forward)
+- **Host:** pull `main`, `make migrate` (`101`, `401`), `backfill_cars`, `rarity.job`, then
+  restart the `FEED_WRITE=1` logger (it now runs the hourly rarity schedule). `max(ts)` must be
+  within 60 s, `cars where tier is null` must be 0, and labels must all be 4 digits. A1 6b is
+  still open, and the local logger has been stopped since ~22:35Z.
+- **After B merges:** an accepted `/catch` through `LiveFeed` with a non-null `station_name` and
+  `tier_at_catch`, and the embedded consumer under the real API (`FEED_EMBEDDED=1`) with
+  `max(ts)` within 60 s.
+- **B6:** fixture invariants on A3's fixture; the single-writer handoff.
+- **A7:** `import_rows` doesn't create `cars`, so replay must run `backfill_cars` after import.
+- **Human decision before the demo:** brand-new cars rank as the rarest on their line.
+
+Up Next: A6 — feed health.
