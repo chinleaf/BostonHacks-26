@@ -7,6 +7,7 @@ Never logs the API key, request headers or DATABASE_URL.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 import sys
@@ -92,6 +93,7 @@ async def main(
     client_factory: ClientFactory = real_client,
     conn_factory: ConnFactory = real_conn,
     url: str = VEHICLES_URL,
+    rarity_interval_s: float = 3600.0,
 ) -> None:
     if os.environ.get("FEED_WRITE") != "1":
         print(REFUSAL, file=sys.stderr)
@@ -107,13 +109,32 @@ async def main(
         "MBTA-Version": API_VERSION,
     }
 
-    await consume(
-        client_factory=client_factory,
-        conn_factory=conn_factory,
-        snapshot=None,
-        url=url,
-        headers=headers,
-    )
+    # The single writer also owns tiers: run the hourly rarity schedule beside the stream.
+    # If the schedule ever ends the logger keeps going; if consume ends, the schedule stops.
+    rarity = None
+    db_url = os.environ.get("DATABASE_URL", "").strip()
+    if db_url:
+        from app.feed import get_feed
+        from app.rarity.schedule import run_forever
+
+        rarity = asyncio.create_task(
+            run_forever(db_url, clock=lambda: get_feed().now(), interval_s=rarity_interval_s),
+            name="rarity-schedule",
+        )
+        log.info("rarity schedule started (every %.0fs)", rarity_interval_s)
+    try:
+        await consume(
+            client_factory=client_factory,
+            conn_factory=conn_factory,
+            snapshot=None,
+            url=url,
+            headers=headers,
+        )
+    finally:
+        if rarity is not None:
+            rarity.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await rarity
 
 
 async def consume(
@@ -193,7 +214,9 @@ if __name__ == "__main__":
     logging.getLogger("httpcore").setLevel(logging.WARNING)
     # psycopg async needs a selector loop on Windows (the default there is proactor).
     loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
+    # Local test knob only (not a setting): shorten the rarity interval for a live check.
+    interval = float(os.environ.get("RARITY_INTERVAL_S", "").strip() or 3600.0)
     try:
-        asyncio.run(main(), loop_factory=loop_factory)
+        asyncio.run(main(rarity_interval_s=interval), loop_factory=loop_factory)
     except KeyboardInterrupt:
         pass

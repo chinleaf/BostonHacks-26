@@ -267,3 +267,72 @@ Haymarket, North Station, and Ashmont (red + mattapan).
   A7 replay clock (A3), and the host logger with fresh rows (A1 6b).
 
 Up Next: A5 — rarity job.
+
+## A5 — rarity job (2026-11-21, ~17:40 ET)
+
+Commit: `A5: hourly rarity job writing cars tiers` (hash in `git log`).
+
+### What landed
+- `app/rarity/job.py`: `tier_for(rank, n)`, `service_days`, pure `compute`, `run_job(conn, now)`,
+  `run_job_once(conninfo, now)`, and the CLI `python -m app.rarity.job [--database-url]`
+  (`now = get_feed().now()`, DB name only).
+- `app/rarity/schedule.py`: `run_forever(conninfo, clock, interval_s=3600, job=run_job_once)`:
+  runs immediately, then every interval, in a worker thread on its own short-lived connection.
+  A failed run logs the type (and sqlstate) and the loop goes on.
+- `app/feed/__init__.py` / `run.py`: schedule wiring (below). `run.main(rarity_interval_s=3600)`;
+  env `RARITY_INTERVAL_S` is read only in `run.py`'s `__main__` (a local test knob, not a setting).
+
+### Tier rule, exactly as implemented
+- Minutes for a car on a service day = distinct `date_trunc('minute', ts)` that day. Days come
+  only from `servicetime.service_day_start` (step +27 h, half-open), passed to SQL as arrays.
+- **D** = distinct service days with any observation, global across all lines, up to `now`.
+- M_c = minutes summed over the days; line_mean = mean of M_c / D over the line's `cars` rows
+  (zero-minute cars included); smoothed = (M_c + k·line_mean) / (D + k), **k = 1**. Exact
+  fractions, so equal minutes tie exactly.
+- Rank within a line ascending by (smoothed, label): fewest minutes = rarest, ties → lower label.
+- **Rank 1 = Legendary, always** (human decision: the plan's ≤1% gives no Legendary under 100
+  cars). Then integer thresholds: rank·100 ≤ 5n Epic, ≤ 20n Rare, ≤ 50n Uncommon, else Common.
+  n=100 → 1/4/15/30/50.
+- `tier_provisional = D < 7` (global, so the same for every car). `tier_computed_at = now`.
+- Writes only `cars.tier/tier_provisional/tier_computed_at`, one transaction, one UPDATE. Never
+  `catches` or `coin_ledger`, never `first_seen/line/series`. No wall clock, no SQL `now()`.
+
+### Where the schedule runs
+Only in the single writer (`FEED_WRITE=1`): the standalone logger now (`run.main` runs it beside
+`consume`), and the embedded API when `FEED_EMBEDDED=1 FEED_WRITE=1` (task `rarity-schedule`,
+cancelled by `stop()`). A `FEED_WRITE=0` inspection API never writes tiers.
+
+### Live (local dev DB, D=1, provisional)
+| line | n | L | E | R | U | C |
+|---|---|---|---|---|---|---|
+| blue | 42 | 1 | 1 | 6 | 13 | 21 |
+| green | 100 | 1 | 4 | 15 | 30 | 50 |
+| mattapan | 2 | 1 | 0 | 0 | 0 | 1 |
+| orange | 54 | 1 | 1 | 8 | 17 | 27 |
+| red | 78 | 1 | 2 | 12 | 24 | 39 |
+
+Green was 100, not 99: A4's logger run added car 3855. During the schedule run, green grew to
+102 (L1/E4/R15/U31/C51). Legendary minutes ≤ the line median on every line (e.g. red 1902: 29 vs
+39). The schedule ran 3× at 60 s inside the logger; the latest `tier_computed_at` moved to that
+run's last tick.
+
+### Deferred checks
+- **Host:** after the logger restarts on this commit, `tier_computed_at` advances hourly, and
+  `tier is null` returns to 0 after each run as new cars appear.
+- **M1:** an accepted catch stores a non-null `tier_at_catch` equal to `cars.tier` at that
+  moment, and a later rarity run doesn't change it.
+- **M1/B6:** the embedded API with `FEED_WRITE=1` runs the schedule, the standalone logger is
+  retired, and exactly one process runs the schedule.
+- Carried forward: the host checks from A4 (migrate 101, backfill, orphans 0, logger on the new
+  writer); B's `/catch` getting `station_id` and `UNKNOWN_CAR` gone (A4); B6's fixture tests
+  with the real `get_stations()` (A4); the embedded consumer and `LiveFeed` answering `/catch`
+  at M1 (A2); B6's single-writer handoff (A2); `/health` snapshot age (A6); B6's fixture
+  invariants and the A7 replay clock (A3); the host logger with fresh rows (A1 6b).
+
+### Concerns
+- A car first seen between runs has `tier = null` until the next run (up to 1 h), so B stores
+  `tier_at_catch = null` for a catch of it.
+- Brand-new cars rank rarest: with D=1, a car seen for 3 minutes is "rarer" than one seen all
+  day. Locally, green's Legendary became car 3907, first seen during the schedule run.
+
+Up Next: A6 — feed health.
