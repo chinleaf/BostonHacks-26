@@ -1,0 +1,67 @@
+# Path ownership, copied from CLAUDE.md. Frozen at M0.
+# Globs: ** = any number of path segments, * = within one segment, ? = one non-/ char.
+# A path on a wl/* branch violates if it matches [frozen], matches the branch's deny,
+# or matches none of the branch's allow.
+
+[frozen]
+paths = [
+  "CLAUDE.md",
+  "CONTEXT.md",
+  "PROMPTING.md",
+  "workloads/**",
+  "OWNERSHIP.toml",
+  "Makefile",
+  "scripts/**",
+  "contract/**",
+  "docker-compose.yml",
+  ".env.example",
+  ".gitignore",
+  "backend/pyproject.toml",
+  "backend/app/__init__.py",
+  "backend/app/main.py",
+  "backend/app/core/**",
+  "backend/tests/__init__.py",
+  "backend/tests/fixtures/__init__.py",
+  "backend/tests/core/**",
+  "backend/migrations/000_schema.sql",
+  "backend/migrations/.gitkeep",
+  "LICENSE",
+]
+
+[branches."wl/a-feed"]
+allow = [
+  "backend/app/feed/**",
+  "backend/app/rarity/**",
+  "backend/tests/feed/**",
+  "backend/tests/rarity/**",
+  "backend/tests/fixtures/feed/**",
+  "backend/migrations/1??_*.sql",
+  "context/A.md",
+]
+
+[branches."wl/b-catch"]
+allow = [
+  "backend/app/auth/**",
+  "backend/app/catch/**",
+  "backend/tests/auth/**",
+  "backend/tests/catch/**",
+  "backend/migrations/2??_*.sql",
+  "deploy/**",
+  "context/B.md",
+]
+
+[branches."wl/c-ios-catch"]
+allow = ["ios/**", "context/C.md"]
+deny = ["ios/TDex/Collection/**", "ios/TDexTests/Collection/**"]
+
+[branches."wl/d-collection"]
+allow = [
+  "backend/app/read/**",
+  "backend/tests/read/**",
+  "backend/tests/fixtures/seed/**",
+  "backend/migrations/4??_*.sql",
+  "ios/TDex/Collection/**",
+  "ios/TDexTests/Collection/**",
+  "README.md",
+  "context/D.md",
+]

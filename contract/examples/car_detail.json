@@ -1,0 +1,14 @@
+{
+  "label": "1704",
+  "line": "red",
+  "series": "17",
+  "tier": "rare",
+  "tier_provisional": true,
+  "caught": true,
+  "times_ridden": 2,
+  "first_catch": {
+    "station_id": "place-pktrm",
+    "station_name": "Park Street",
+    "server_ts": "2026-11-20T14:31:07Z"
+  }
+}

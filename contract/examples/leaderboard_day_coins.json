@@ -1,0 +1,25 @@
+{
+  "window": "day",
+  "metric": "coins",
+  "window_start": "2026-11-21T08:00:00Z",
+  "entries": [
+    {
+      "rank": 1,
+      "user_id": 7,
+      "handle": "ridgeline",
+      "score": 340
+    },
+    {
+      "rank": 2,
+      "user_id": 42,
+      "handle": "parkstreet",
+      "score": 120
+    }
+  ],
+  "me": {
+    "rank": 2,
+    "user_id": 42,
+    "handle": "parkstreet",
+    "score": 120
+  }
+}

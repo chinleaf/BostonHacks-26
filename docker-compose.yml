@@ -1,0 +1,20 @@
+# Local development database only. These credentials are dev-only, not secrets.
+services:
+  db:
+    image: timescale/timescaledb:2.17.2-pg16
+    environment:
+      POSTGRES_USER: tdex
+      POSTGRES_PASSWORD: tdex
+      POSTGRES_DB: tdex
+    ports:
+      - "5432:5432"
+    volumes:
+      - tdex_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tdex -d tdex"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  tdex_pg:

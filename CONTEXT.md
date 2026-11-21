@@ -1,0 +1,21 @@
+# T-Dex shared context
+
+## Log
+
+- 2026-11-21 — B1 (M0): frozen files, contract, schema, stubs and ownership check on `main`.
+
+## Key decisions
+
+- DB access is an async `psycopg_pool` pool (`app.core.db.get_conn`); `connect()` is sync for CLIs and jobs.
+- `tzdata` and `psycopg[pool]` added to the dependency list.
+- Response timestamps are ISO 8601 UTC with `Z` and no fractional seconds.
+- `current_user` returns an `int` user id, with no DB lookup.
+- `PriorCatch` and `ApiError` live in `app/core/types.py`.
+- `FEED_STALE` is excluded from `catches.reason` by a DB check, so it can never be stored.
+- `make db-reset` added (fresh DB volume for the merge captain at M1/M2).
+- Example filenames follow S0: `car_detail.json`, `leaderboard_day_coins.json`, `error.json` (401), plus `error_not_found.json`, `error_validation.json`, `catch_request.json`.
+- The Makefile picks `.venv/Scripts` on Windows and `.venv/bin` elsewhere.
+
+## Up Next
+
+- A, B, C, D branch from `main` after M0.
