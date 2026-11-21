@@ -127,3 +127,61 @@ Commit: `A2: LiveFeed with live snapshot and train history` (hash in `git log`).
   connection needs a selector loop, and uvicorn may pick proactor there.
 
 Up Next: A3 — recorded fixture for B and replay.
+
+## A3 — recorded fixture and FixtureFeed (2026-11-21, ~16:55 ET)
+
+Commit: `A3: recorded hour 20261121_21, FixtureFeed and SCENARIOS.md` (hash in `git log`).
+
+### Fixture
+- `backend/tests/fixtures/feed/obs_20261121_21.jsonl.gz`: window `[2026-11-21T21:02:00Z,
+  21:42:00Z)` (40 min, not a full hour). 23958 rows, 225984 bytes,
+  SHA-256 `823b4435a3c8dee82472be45e3822362cbdf8d84b64bf10285debbaf7e295eed`.
+- **Weekday: no.** Saturday 16:02–16:42 ET. The human decided this because of the deadline.
+- Source: the local dev DB, written by the A1 logger. Max gap 3 s, 0 duplicates, 0 null positions.
+
+| route | distinct cars | rows |
+|---|---|---|
+| Blue | 42 | 3738 |
+| Green-B | 23 | 3143 |
+| Green-C | 19 | 1893 |
+| Green-D | 33 | 4550 |
+| Green-E | 23 | 2921 |
+| Mattapan | 2 | 663 |
+| Orange | 54 | 3312 |
+| Red | 78 | 3738 |
+
+### Format `tdex-obs-v1` and CLI
+- gzip JSON Lines. Line 1 is the header `{"format","start","end","rows"}` (half-open window); every
+  other line is one `car_observations` row keyed by column name, `ts` in ISO UTC, sorted
+  `(ts, vehicle_id, car_label)`. `mtime=0`, empty gzip filename and sorted compact JSON, so the
+  output is byte-identical every time. Load rejects a wrong `format` or a wrong `rows` count.
+- `python -m app.feed.fixture export --start --end --out [--database-url]` (read-only),
+  `import PATH --database-url URL`, `summary PATH` (`route|cars|rows`, like `psql -At`).
+  Prints database names only.
+- `import_rows` refuses unless the dbname ends in `_test`/`_replay`: once from the conninfo,
+  before connecting, and again against `current_database()` after connecting. Same `unnest ... ON
+  CONFLICT DO NOTHING` insert as `writer.py`, in batches of 5000.
+
+### FixtureFeed(path, at)
+- Same answers as `LiveFeed` (whole train, trip-matched, `None` matches `None`, `ts >= since`,
+  sorted by `(ts, vehicle_id)`, sorted `car_labels`), **plus it never returns `ts > at`**.
+- `now()` is frozen at `at`, `snapshot_age_s()` is 0.0, `is_replay()` is True. A7 adds the moving clock.
+- Checked exhaustively on a 14-minute dry-run window: 2382 FixtureFeed-vs-LiveFeed comparisons, 0 mismatches.
+
+### SCENARIOS.md facts
+- `orange-1406-masta`, `orange-1406-state` (two_stations: car 1406, trip 79808011,
+  place-masta → place-state, 9 min 51 s apart)
+- `orange-1448-state`, `orange-1550-state` (same_train: O-548CC845, trip 79807200, 21:31:11)
+- `green-d-3606-reservoir` (green: Green-D, place-rsmnl)
+
+### Tests
+16 in `tests/feed/test_fixture.py`, all red-proofed. `make test-A`: 120 passed, 2 failed (the known
+B2 `/auth/apple`, `/auth/dev`).
+
+### Deferred checks
+- B6's fixture-based invariants pass against this file at M1.
+- A4: `parent_of()` agrees with every `parent_station_id` in SCENARIOS.md.
+- A7: the moving replay clock, `FEED_MODE=replay`, and a SCENARIOS.md catch accepted with `replay: true`.
+- Host logger still running with fresh rows (A1 6b).
+
+Up Next: A4 — station index.
