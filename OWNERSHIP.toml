@@ -27,6 +27,7 @@ paths = [
   "backend/migrations/.gitkeep",
   "LICENSE",
   ".gitattributes",
+  "M1.md",
 ]
 
 [branches."wl/a-feed"]
