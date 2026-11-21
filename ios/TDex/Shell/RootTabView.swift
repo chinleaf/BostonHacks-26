@@ -20,6 +20,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 }
 
 struct RootTabView: View {
+    @Environment(LocationProvider.self) private var location
     @State private var selection: AppTab = .catchCar
 
     var body: some View {
@@ -30,6 +31,7 @@ struct RootTabView: View {
                     .tag(tab)
             }
         }
+        .task { location.start() }
     }
 
     @ViewBuilder

@@ -33,3 +33,14 @@ Up Next:
 - Hour: ~3.5 (Nov 21, ~14:45 local) · hash recorded in the next entry
 - Changed: both targets (TDex, TDexTests) now have `SDKROOT = iphoneos`, `SUPPORTED_PLATFORMS = iphoneos iphonesimulator`, `TARGETED_DEVICE_FAMILY = 1,2` (iPhone + iPad), and Mac Catalyst / Designed-for-iPad-on-Mac / visionOS support off. The wizard had made a multiplatform target (macOS, visionOS), which fails as soon as code uses UIKit. No code changes; 24 tests still pass.
 - Up Next: C3
+
+## C2 — hash backfill
+- C2 commit: `18e7ce3`. C1c: `8803d43` (iOS-only targets, iPhone + iPad).
+
+## C3 — Location provider and last good fix
+- Hour: ~4 (Nov 21, ~15:30 local) · commit: see `git log --grep '^C3:'`
+- Landed: `Fix` + `FixPolicy.choose` (pure: >150 m or invalid never kept; never goes back in time; newer as-good-or-better wins; a worse fresh fix replaces a better one only when it is over 10 min old), `LocationAccess` mapping (denied / reduced accuracy / not determined / authorized), `LocationProvider` (when-in-use only, `pausesLocationUpdatesAutomatically = false`), `LocationStateView` (age label refreshed every 15 s, Open Settings, DEBUG coordinate line), wired through `TDexApp`, `RootTabView`, `CatchRootView`. Info usage string `NSLocationWhenInUseUsageDescription` set in Build Settings (2 pbxproj lines). 34 tests pass.
+- Fix fields C4 sends in `POST /catch`: `lat`, `lon` (Fix.latitude/longitude), `accuracy_m` (horizontalAccuracy), `fix_ts` (Fix.timestamp, when the fix was taken), `is_simulated` (Fix.isSimulated). `catch_request.json` has exactly these plus `car_label` and `idempotency_key`.
+- `canCatch` / `blockReason` are what C4 binds the Catch button to. A stale fix does not block; the server owns STALE_LOCATION.
+- **Deferred:** an on-device underground check (the fix age climbs while the coordinates hold), done on the first device run at or before C5.
+- Up Next: C4

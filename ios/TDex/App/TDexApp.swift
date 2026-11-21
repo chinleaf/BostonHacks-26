@@ -1,8 +1,10 @@
+import CoreLocation
 import SwiftUI
 
 @main
 struct TDexApp: App {
     @State private var auth: AuthSession
+    @State private var location = LocationProvider(manager: CLLocationManager())
     private let client: any APIClient
 
     init() {
@@ -24,6 +26,7 @@ struct TDexApp: App {
                 if auth.isSignedIn { RootTabView() } else { SignInView() }
             }
             .environment(auth)
+            .environment(location)
             .environment(\.apiClient, client)
         }
     }
