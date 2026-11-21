@@ -51,3 +51,12 @@ Each machine runs its own dev-only TimescaleDB (`docker compose`, service `db`).
 8. **Docker Desktop is heavy.** WSL2 can use several GB of RAM. `docker compose stop db` frees it and keeps the data; `docker compose down -v` (= `make db-reset`) deletes it.
 
 Handoff: `README.md` is owned by D. D's agent 3 should copy this section into the README's local-setup part. B doesn't edit `README.md`.
+
+### 2026-11-21 (hour ~3): B2b Apple failures are always 401
+
+- Landed on `wl/b-catch` (created from `main` at B1c `37e7db9`; B2 itself went straight to `main`). `/auth/apple` now returns the contract's 401 (`error.json`) when Apple's JWKS is unreachable, where it used to return 503 `APPLE_UNAVAILABLE`, which is not in the frozen contract. An empty `APPLE_BUNDLE_ID` also returns 401; it used to be an unhandled `MissingSetting`, i.e. a 500. The specific reason is logged at WARNING and the token never is.
+- Kept as B2 shipped them (harmless): 10-hex-char Apple handle (`rider_` + 10), 60 s rate limit on unknown-`kid` refetches, `expires_at` read back from the minted token instead of a `tokens.expiry()` helper.
+- Local dev: use `127.0.0.1` in `.env` (see B1c). With `localhost`, the DB tests hang on Windows.
+- Deferred checks: a real Apple identity token from C2 (M1); everything else unchanged from B1.
+
+Up Next: B3 `verify()` as a pure function

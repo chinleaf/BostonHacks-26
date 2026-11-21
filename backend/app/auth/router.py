@@ -9,6 +9,7 @@ tests/core import them from this module.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,9 +22,11 @@ from pydantic import BaseModel, Field
 
 from app.auth import apple
 from app.auth.tokens import mint
-from app.core.config import get_settings
+from app.core.config import MissingSetting, get_settings
 from app.core.db import get_conn
 from app.core.types import ApiError
+
+log = logging.getLogger(__name__)
 
 CONTRACT_DIR = Path(
     os.environ.get("CONTRACT_DIR") or Path(__file__).resolve().parents[3] / "contract"
@@ -85,14 +88,19 @@ def apple_handle(sub: str) -> str:
 
 @router.post("/auth/apple")
 async def auth_apple(body: AppleSignIn, conn: Conn) -> dict:
+    # The frozen contract lists only 401 for this endpoint, so every failure is the same 401
+    # to the client. The specific reason goes to the log (never the token itself).
     try:
         sub = await apple.verify_identity_token(body.identity_token)
-    except apple.InvalidAppleToken:
+    except apple.InvalidAppleToken as exc:
+        log.warning("apple sign-in rejected: %s", exc)
         raise ApiError(401, "UNAUTHORIZED", "Missing or invalid token") from None
-    except apple.AppleUnavailable:
-        raise ApiError(
-            503, "APPLE_UNAVAILABLE", "Could not reach Apple to verify sign-in"
-        ) from None
+    except apple.AppleUnavailable as exc:
+        log.warning("apple sign-in failed, Apple JWKS unavailable: %s", exc)
+        raise ApiError(401, "UNAUTHORIZED", "Missing or invalid token") from None
+    except MissingSetting as exc:
+        log.warning("apple sign-in misconfigured: %s", exc)
+        raise ApiError(401, "UNAUTHORIZED", "Missing or invalid token") from None
     user_id, handle = await _upsert_user(conn, f"apple:{sub}", apple_handle(sub))
     return _token_response(user_id, handle)
 
