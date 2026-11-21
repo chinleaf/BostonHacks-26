@@ -1,0 +1,100 @@
+[
+  {
+    "name": "accepted_at_station_platform_p2",
+    "observations": [{"t_min": -1, "station": "S0", "platform": 2}],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "ACCEPTED"
+  },
+  {
+    "name": "unknown_car",
+    "known_car": false,
+    "observations": [{"t_min": -1, "station": "S0"}],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "UNKNOWN_CAR"
+  },
+  {
+    "name": "inv5_feed_stale_90s",
+    "feed_age_s": 90,
+    "observations": [{"t_min": -1, "station": "S0"}],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "FEED_STALE"
+  },
+  {
+    "name": "not_running_last_seen_11_min_ago",
+    "observations": [{"t_min": -11, "station": "S0"}],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "NOT_RUNNING"
+  },
+  {
+    "name": "inv6_old_fix_even_with_train_right_there",
+    "observations": [{"t_min": -11, "station": "S0"}, {"t_min": -1, "station": "S0"}],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -11},
+    "expected": "STALE_LOCATION"
+  },
+  {
+    "name": "stale_location_fix_2_min_in_future",
+    "observations": [{"t_min": -1, "station": "S0"}],
+    "request": {"car_label": "1704", "station": "S0", "t_min": 2},
+    "expected": "STALE_LOCATION"
+  },
+  {
+    "name": "inv1_two_stations_away_whole_window",
+    "observations": [
+      {"t_min": -4, "station": "S2"}, {"t_min": -3, "station": "S2"},
+      {"t_min": -2, "station": "S2"}, {"t_min": -1, "station": "S2"},
+      {"t_min": 0, "station": "S2"}
+    ],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "TOO_FAR"
+  },
+  {
+    "name": "inv2_stopped_here_2_min_before_fix",
+    "observations": [
+      {"t_min": -3, "station": "S0"}, {"t_min": -2, "station": "S3"},
+      {"t_min": -1, "station": "S3"}, {"t_min": 0, "station": "S3"}
+    ],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "ACCEPTED"
+  },
+  {
+    "name": "inv2_passed_here_5_min_before_fix",
+    "observations": [
+      {"t_min": -6, "station": "S0"}, {"t_min": -5, "station": "S1"},
+      {"t_min": -4, "station": "S2"}, {"t_min": -3, "station": "S3"},
+      {"t_min": -2, "station": "S3"}, {"t_min": -1, "station": "S3"},
+      {"t_min": 0, "station": "S3"}
+    ],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "TOO_FAR"
+  },
+  {
+    "name": "inv3_same_train_other_car_5_min_later",
+    "observations": [{"t_min": -1, "station": "S0"}],
+    "prior": [{"t_min": -6, "station": "S0", "car_label": "1705", "accepted": true,
+               "vehicle": "V1", "trip": "T1"}],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "SAME_TRAIN"
+  },
+  {
+    "name": "duplicate_same_car_other_trip",
+    "observations": [{"t_min": -1, "station": "S0"}],
+    "prior": [{"t_min": -10, "station": "S0", "car_label": "1704", "accepted": true,
+               "vehicle": "V1", "trip": "T0"}],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "DUPLICATE"
+  },
+  {
+    "name": "inv4_teleport_s0_then_far_2_min_later",
+    "observations": [{"t_min": -1, "station": "FAR", "vehicle": "V9", "trip": "T9",
+                      "cars": ["1704"]}],
+    "prior": [{"t_min": -3, "station": "S0", "car_label": "1705", "accepted": false}],
+    "request": {"car_label": "1704", "station": "FAR", "t_min": -1},
+    "expected": "TOO_FAST"
+  },
+  {
+    "name": "guard_off_line_fix_5km_north_of_s4",
+    "observations": [{"t_min": -1, "station": "S4"}],
+    "request": {"car_label": "1704", "station": "S4", "t_min": -1, "offset_north_m": 5000},
+    "expected": "TOO_FAR"
+  }
+]

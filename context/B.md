@@ -60,3 +60,18 @@ Handoff: `README.md` is owned by D. D's agent 3 should copy this section into th
 - Deferred checks: a real Apple identity token from C2 (M1); everything else unchanged from B1.
 
 Up Next: B3 `verify()` as a pure function
+
+### 2026-11-21 (hour ~4): B3 verify() as a pure function
+
+- Landed on `wl/b-catch`: `app/catch/verify.py` (eight checks in `ReasonCode` order, first failure wins; no I/O, no clock, one `snapshot_age_s()` and one `trains_with_car()` call), `thresholds.py`, `geo.py` (haversine), `verify_cli.py`, `tests/catch/fakes.py` (synthetic S0–S9 1 km apart plus FAR 15 km north), `tests/catch/scenarios.json` (13 scenarios), `tests/catch/test_verify.py` (48 tests).
+- Semantic decisions:
+  - Radius = `max(RADIUS_M, ACCURACY_MULT * accuracy_m)`, capped at `ACCURACY_MULT * RADIUS_M` (800 m): `accuracy_m` is client-controlled.
+  - Station rule only if the fix is within the radius of its nearest station; otherwise an off-line fix would match any train near "its" station. All station comparisons use parent ids.
+  - `FIX_MAX_FUTURE` = 60 s (added): a future-dated fix is `STALE_LOCATION`, so it can't slide the proximity window.
+  - `SAME_TRAIN` = an accepted catch of a *different* car on the same vehicle+trip within `RIDE_WINDOW`; `DUPLICATE` = the same car within `RIDE_WINDOW`, whatever the trip.
+  - `TOO_FAST` considers all priors, accepted or rejected, since every attempt reports a position.
+  - `min_distance_m` is set on every verdict from `STALE_LOCATION` onward (window observations, else all observations), for B7.
+- Tested on the Windows clone, not WSL: B3 has no DB, HTTP or clock, so WSL wasn't needed.
+- Deferred checks: the invariants on A3's real fixture (B6); a real Apple token from C2 (M1); accepted catch through LiveFeed (M1); FEED_STALE from a real stall (A6, then M1); `make test-C` once C1 lands.
+
+Up Next: B4 POST /catch wiring and the ledger
