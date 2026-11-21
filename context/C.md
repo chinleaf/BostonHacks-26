@@ -44,3 +44,17 @@ Up Next:
 - `canCatch` / `blockReason` are what C4 binds the Catch button to. A stale fix does not block; the server owns STALE_LOCATION.
 - **Deferred:** an on-device underground check (the fix age climbs while the coordinates hold), done on the first device run at or before C5.
 - Up Next: C4
+
+## C3 — hash backfill
+- C3 commit: `3f5dfa2`.
+
+## C4 — Catch pad, idempotent submit and result card
+- Hour: ~5 (Nov 21, ~15:55 local) · commit: see `git log --grep '^C4:'`
+- Landed: `CatchViewModel` (4-digit pad, attempts, idempotency), `ReasonCopy` (exhaustive switch, no default), `ResultCardView` / `RejectCardView`, `CatchPadView`, `CatchRootView` layout, DEBUG-only `-mockCatchResponse <example>` launch override in `TDexApp`. 45 tests (44 pass, `renderCards` is opt-in via `TDEX_RENDER_CARDS`).
+- **Key rule:** a retry of the same attempt reuses its `idempotency_key`, fix and `fix_ts` unchanged; a new attempt gets a fresh key. The attempt ends only on a definitive server answer (a decoded result or a decoded API error). Timeouts, lost connections and undecodable bodies keep `pending`, so Retry is always safe.
+- Fields used from `CatchResult`: coins = `coinsAwarded` ("+120 coins"), discovery = `isDiscovery` (shown as "New!"); `line` and `tier` must be present on an accepted result or the card init fails and the user sees a generic error.
+- `submitDisabledReason` shows `location.blockReason` whenever `canCatch` is false, even with a fix present (permission revoked after a fix).
+- **Deferred to M1:**
+  - every real car label is 4 digits: your human runs `select length(label), count(*) from cars group by 1` on A's database.
+  - a real accepted catch through `LiveTransport` (C5).
+- Up Next: M1, then C5
