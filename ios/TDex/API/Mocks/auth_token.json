@@ -1,0 +1,6 @@
+{
+  "token": "example.token.not-valid",
+  "expires_at": "2026-12-21T17:00:00Z",
+  "user_id": 42,
+  "handle": "parkstreet"
+}

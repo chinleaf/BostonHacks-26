@@ -1,0 +1,15 @@
+{
+  "verdict": "rejected",
+  "reason": "UNKNOWN_CAR",
+  "catch_id": 1002,
+  "car_label": "1704",
+  "line": null,
+  "tier": null,
+  "tier_provisional": null,
+  "coins_awarded": 0,
+  "is_discovery": false,
+  "station_id": null,
+  "station_name": null,
+  "server_ts": "2026-11-21T17:02:14Z",
+  "replay": false
+}

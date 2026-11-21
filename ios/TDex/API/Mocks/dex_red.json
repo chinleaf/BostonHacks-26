@@ -1,0 +1,31 @@
+{
+  "line": "red",
+  "total_count": 3,
+  "caught_count": 1,
+  "cars": [
+    {
+      "label": "1704",
+      "series": "17",
+      "tier": "rare",
+      "tier_provisional": true,
+      "caught": true,
+      "times_ridden": 2
+    },
+    {
+      "label": "1705",
+      "series": "17",
+      "tier": "common",
+      "tier_provisional": true,
+      "caught": false,
+      "times_ridden": null
+    },
+    {
+      "label": "1901",
+      "series": "19",
+      "tier": null,
+      "tier_provisional": true,
+      "caught": false,
+      "times_ridden": null
+    }
+  ]
+}

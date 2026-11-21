@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "FEED_STALE",
+    "message": "MBTA data is delayed. Try again in a moment."
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "car_label": "1704",
+  "lat": 42.3564,
+  "lon": -71.0624,
+  "accuracy_m": 35,
+  "fix_ts": "2026-11-21T17:02:11Z",
+  "idempotency_key": "6f1c2c1e-6a8e-4c43-9b55-0f7b1b0a2d11",
+  "is_simulated": false
+}
