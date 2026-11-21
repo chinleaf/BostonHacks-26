@@ -1,27 +1,53 @@
-"""Batch insert of car_observations rows. One statement per event.
+"""Batch insert of ObsRows into car_observations, plus a cars row for each new label.
 
-The connection is passed in: this module never opens connections or reads env, so A2 reuses it.
+One transaction per event: the observations insert, then the cars insert. The connection is
+passed in: this module never opens connections or reads env. It never writes tier,
+tier_provisional or tier_computed_at (A5 owns those).
 """
 
 from __future__ import annotations
 
 import psycopg
 
+from app.feed.stations import line_for_route
 from app.feed.stream import ObsRow
 
-INSERT_SQL = """
+_INSERT = """
 insert into car_observations
   (ts, car_label, vehicle_id, trip_id, route_id, stop_id, current_status, lat, lon)
 select * from unnest(
-  %s::timestamptz[], %s::text[], %s::text[], %s::text[], %s::text[],
-  %s::text[], %s::text[], %s::double precision[], %s::double precision[]
+  %s::timestamptz[], %s::text[], %s::text[], %s::text[], %s::text[], %s::text[],
+  %s::text[], %s::double precision[], %s::double precision[]
 )
 on conflict (car_label, ts) do nothing
 """
 
+# do nothing, not update: the live stream only brings later timestamps for an existing car.
+_INSERT_CARS = """
+insert into cars (label, line, series, first_seen)
+select * from unnest(%s::text[], %s::text[], %s::text[], %s::timestamptz[])
+on conflict (label) do nothing
+"""
+
+
+def car_rows(rows: list[ObsRow]) -> list[tuple[str, str, str, object]]:
+    """(label, line, series, first_seen) per distinct label with a mapped route: the earliest
+    row's ts and line."""
+    first: dict[str, ObsRow] = {}
+    for r in rows:
+        if line_for_route(r.route_id) is None:
+            continue
+        cur = first.get(r.car_label)
+        if cur is None or r.ts < cur.ts:
+            first[r.car_label] = r
+    return [
+        (label, line_for_route(r.route_id).value, label[:2], r.ts)
+        for label, r in sorted(first.items())
+    ]
+
 
 async def write_rows(conn: psycopg.AsyncConnection, rows: list[ObsRow]) -> int:
-    """Insert rows; returns the number actually inserted (duplicates are skipped)."""
+    """Insert rows; return how many were actually inserted (duplicates are dropped)."""
     if not rows:
         return 0
     params = (
@@ -35,6 +61,10 @@ async def write_rows(conn: psycopg.AsyncConnection, rows: list[ObsRow]) -> int:
         [r.lat for r in rows],
         [r.lon for r in rows],
     )
-    async with conn.cursor() as cur:
-        await cur.execute(INSERT_SQL, params)
-        return max(cur.rowcount, 0)
+    cars = car_rows(rows)
+    async with conn.transaction(), conn.cursor() as cur:
+        await cur.execute(_INSERT, params)
+        inserted = cur.rowcount
+        if cars:
+            await cur.execute(_INSERT_CARS, tuple(list(col) for col in zip(*cars, strict=True)))
+    return inserted
