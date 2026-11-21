@@ -57,7 +57,6 @@ def test_coins_equal_ledger_sum(client, users):
     assert get_me(client, users["carol"])["coins"] == 120
 
 
-@pytest.mark.xfail(strict=True, reason="D3")  # ranks may be null until D3 (contract)
 @pytest.mark.parametrize("handle", ["alice", "bob", "carol"])
 def test_ranks(client, users, handle):
     body = get_me(client, users[handle])

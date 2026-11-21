@@ -5,15 +5,18 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query
 
 from app.auth.deps import current_user
-from app.auth.router import serve_example
 from app.core.db import get_conn
 from app.core.types import ApiError, Line
+from app.feed import get_feed
+from app.read import leaderboard as lb
 from app.read import queries
 
 router = APIRouter()
+
+UNAUTHORIZED = ("UNAUTHORIZED", "Missing or invalid token")
 
 UserId = Annotated[int, Depends(current_user)]
 
@@ -24,11 +27,12 @@ connection = asynccontextmanager(get_conn)
 
 @router.get("/me")
 async def me(user_id: UserId) -> dict:
+    now = get_feed().now()
     async with connection() as conn:
         body = await queries.fetch_me(conn, user_id)
-    if body is None:  # a valid token for a user that no longer exists
-        raise ApiError(401, "UNAUTHORIZED", "Missing or invalid token")
-    body.update(rank_day=None, rank_week=None, rank_all=None)  # D3 fills these
+        if body is None:  # a valid token for a user that no longer exists
+            raise ApiError(401, *UNAUTHORIZED)
+        body.update(await lb.coin_ranks(conn, user_id, now))
     return body
 
 
@@ -52,5 +56,10 @@ async def leaderboard(
     window: Annotated[Literal["day", "week", "all"], Query()],
     metric: Annotated[Literal["coins", "cars"], Query()],
     user_id: UserId,
-) -> Response:
-    return serve_example("leaderboard_day_coins.json")  # D3 replaces this stub
+) -> dict:
+    now = get_feed().now()
+    async with connection() as conn:
+        body = await lb.leaderboard(conn, user_id, window, metric, now)
+    if body is None:
+        raise ApiError(401, *UNAUTHORIZED)
+    return body
