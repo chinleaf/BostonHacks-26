@@ -1,6 +1,6 @@
-"""Batch insert of car_observations rows. One statement per event.
+"""Batch insert of ObsRows into car_observations. One statement per event.
 
-The connection is passed in: this module never opens connections or reads env, so A2 reuses it.
+The connection is passed in: this module never opens connections or reads env.
 """
 
 from __future__ import annotations
@@ -9,19 +9,19 @@ import psycopg
 
 from app.feed.stream import ObsRow
 
-INSERT_SQL = """
+_INSERT = """
 insert into car_observations
   (ts, car_label, vehicle_id, trip_id, route_id, stop_id, current_status, lat, lon)
 select * from unnest(
-  %s::timestamptz[], %s::text[], %s::text[], %s::text[], %s::text[],
-  %s::text[], %s::text[], %s::double precision[], %s::double precision[]
+  %s::timestamptz[], %s::text[], %s::text[], %s::text[], %s::text[], %s::text[],
+  %s::text[], %s::double precision[], %s::double precision[]
 )
 on conflict (car_label, ts) do nothing
 """
 
 
 async def write_rows(conn: psycopg.AsyncConnection, rows: list[ObsRow]) -> int:
-    """Insert rows; returns the number actually inserted (duplicates are skipped)."""
+    """Insert rows; return how many were actually inserted (duplicates are dropped)."""
     if not rows:
         return 0
     params = (
@@ -36,5 +36,5 @@ async def write_rows(conn: psycopg.AsyncConnection, rows: list[ObsRow]) -> int:
         [r.lon for r in rows],
     )
     async with conn.cursor() as cur:
-        await cur.execute(INSERT_SQL, params)
-        return max(cur.rowcount, 0)
+        await cur.execute(_INSERT, params)
+        return cur.rowcount
