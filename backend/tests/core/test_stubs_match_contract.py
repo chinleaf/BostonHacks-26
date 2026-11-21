@@ -1,11 +1,19 @@
+"""Owner endpoints are not byte-compared after M0; owners test their own shapes. This file
+guards auth, error shapes and the contract files.
+
+Every check here must pass without a database, whatever the owners' real endpoints do.
+"""
+
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
+from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 
 from app.auth.router import CONTRACT_DIR
@@ -46,27 +54,6 @@ def example(name: str) -> bytes:
     return (EXAMPLES / name).read_bytes()
 
 
-@pytest.mark.parametrize(
-    "method,path,body,auth_needed,example_name",
-    [
-        ("GET", "/health", None, False, "health.json"),
-        ("POST", "/auth/apple", {"identity_token": "x"}, False, "auth_token.json"),
-        ("POST", "/auth/dev", {"handle": "parkstreet"}, False, "auth_token.json"),
-        ("POST", "/catch", CATCH_BODY, True, "catch_accepted.json"),
-        ("GET", "/me", None, True, "me.json"),
-        ("GET", "/dex?line=red", None, True, "dex_red.json"),
-        ("GET", "/cars/1704", None, True, "car_detail.json"),
-        ("GET", "/leaderboard?window=day&metric=coins", None, True, "leaderboard_day_coins.json"),
-    ],
-)
-def test_stub_serves_example_byte_for_byte(client, method, path, body, auth_needed, example_name):
-    headers = auth(mint(42)) if auth_needed else {}
-    r = client.request(method, path, json=body, headers=headers)
-    assert r.status_code == 200
-    assert r.headers["content-type"].startswith("application/json")
-    assert r.content == example(example_name)
-
-
 def _expired_token() -> str:
     past = datetime.now(UTC) - timedelta(days=1)
     return jwt.encode(
@@ -99,19 +86,36 @@ def test_protected_endpoints_401(client, method, path, body, case):
     assert r.content == example("error.json")
 
 
+# /auth/* became real in B2, so its success bodies are covered by tests/auth. What stays
+# contract-level here (and needs no DB) is the disabled dev login looking like a missing route.
+@pytest.mark.parametrize("body", [{"handle": "parkstreet"}, {"handle": "X!"}])
+def test_dev_auth_disabled_is_404(client, monkeypatch, body):
+    monkeypatch.delenv("DEV_AUTH", raising=False)
+    r = client.post("/auth/dev", json=body)
+    assert r.status_code == 404
+    assert r.content == example("error_not_found.json")
+
+
 def test_unknown_route_404(client):
     r = client.get("/nope")
     assert r.status_code == 404
     assert r.content == example("error_not_found.json")
 
 
-def test_bad_line_422(client):
-    r = client.get("/dex?line=purple", headers=auth(mint(42)))
+def test_validation_error_shape():
+    # Called directly, not through /dex: with a valid token FastAPI resolves an endpoint's DB
+    # dependency before it rejects a bad query param, so a route-level 422 needs a database
+    # once D's real /dex lands.
+    exc = RequestValidationError(
+        [{"type": "enum", "loc": ("query", "line"), "msg": "Input should be 'red'", "input": "x"}]
+    )
+    r = asyncio.run(app.exception_handlers[RequestValidationError](None, exc))
     assert r.status_code == 422
-    body = r.json()
+    body = json.loads(r.body)
     assert list(body) == ["error"]
     assert list(body["error"]) == ["code", "message"]
     assert body["error"]["code"] == "VALIDATION_ERROR"
+    assert r.body.endswith(b"}\n")
 
 
 def test_mint_verify_roundtrip():
@@ -153,8 +157,7 @@ def test_example_timestamps_have_no_fractional_seconds():
 
 
 def test_me_example_pinned():
-    # The stub and the byte test both read me.json, so pin its exact bytes here too.
-    # C1's live check expects "0 coins" from the mocked /me.
+    # C1's live check expects "0 coins" from the mocked /me, so pin the example's exact bytes.
     assert example("me.json") == (
         b'{\n  "user_id": 42,\n  "handle": "parkstreet",\n  "coins": 0,\n'
         b'  "cars_discovered": 0,\n  "times_ridden": 0,\n  "rank_day": null,\n'
