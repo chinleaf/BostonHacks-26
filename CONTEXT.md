@@ -15,6 +15,7 @@
 - `PriorCatch` and `ApiError` live in `app/core/types.py`.
 - `FEED_STALE` is excluded from `catches.reason` by a DB check, so it can never be stored.
 - `make db-reset` added (fresh DB volume for the merge captain at M1/M2).
+- B1e: `tests/core` no longer byte-compares owner endpoints (`/health`, `/me`, `/dex`, `/cars`, `/leaderboard`, auth, catch); owners test their own shapes. Core keeps the 401s, 404, the 422 shape (via the handler, DB-free) and the contract files. Declare `current_user` **before** `get_conn` in every route so the 401s stay DB-free.
 - Example filenames follow S0: `car_detail.json`, `leaderboard_day_coins.json`, `error.json` (401), plus `error_not_found.json`, `error_validation.json`, `catch_request.json`.
 - The Makefile picks `.venv/Scripts` on Windows and `.venv/bin` elsewhere.
 
