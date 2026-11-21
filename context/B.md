@@ -84,3 +84,13 @@ Up Next: B4 POST /catch wiring and the ledger
 - Deferred checks unchanged from B3.
 
 Up Next: B4
+
+### 2026-11-21 (hour ~5): B4 POST /catch with store, idempotency and ledger
+
+- Landed on `wl/b-catch`: real `POST /catch` in `app/catch/router.py`, with all SQL in `app/catch/store.py`. It reads `now = feed.now()` once, then in one transaction: takes a per-user `pg_advisory_xact_lock`, looks up the idempotency key (another user's key gives 422), runs `verify()`, then inserts the `catches` row (`on conflict (idempotency_key) do nothing`). Accepted catches get ledger rows: `catch` = BASE (10), plus `discovery` = 2×BASE on a first catch of that car. `FEED_STALE` raises 503 and stores nothing; the DB's reason check refuses it too. Never SQL `now()`. `build_response` serves fresh and stored results identically and never exposes `min_distance_m`.
+- `feed_dep` / `stations_dep` are the injection points; tests override them with B3's fakes plus a `ClockedFeed`.
+- DB setup: Windows clone, Docker Desktop TimescaleDB (`127.0.0.1:5432`), tests on `tdex_test`. The live check ran uvicorn from a SelectorEventLoop launcher (`make run-api` uses Proactor on Windows, which psycopg async can't use).
+- **Blocked on main:** frozen `tests/core/test_stubs_match_contract.py` still expects stub bytes from `POST /catch`, so `make test-B` has 1 failure on this branch, the same situation B1c fixed for `/auth/*`. The merge captain must drop that case on `main` before M1.
+- Deferred: the accepted path against the real feed (M1).
+
+Up Next: B5 coins by tier

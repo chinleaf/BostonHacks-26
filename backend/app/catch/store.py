@@ -1,0 +1,198 @@
+"""All SQL for POST /catch: catches rows, ledger rows, and the response built from them.
+
+One clock: every timestamp written here is the `now` the router read from get_feed().now().
+SQL now() is never used in this module (invariant 1; replay mode depends on it).
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+from uuid import UUID
+
+import psycopg
+from psycopg.rows import dict_row
+
+from app.core.types import CatchRequest, PriorCatch, Verdict
+
+BASE = 10  # B5: replace with COINS[tier]
+
+# Copied once from contract/examples/catch_rejected_FEED_STALE.json; a test byte-compares it.
+FEED_STALE_MESSAGE = "MBTA data is delayed. Try again in a moment."
+
+Row = dict[str, Any]
+
+
+async def _one(conn: psycopg.AsyncConnection, query: str, params: Any) -> Row | None:
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(query, params)
+        return await cur.fetchone()
+
+
+async def lock_user(conn: psycopg.AsyncConnection, user_id: int) -> None:
+    """Serialize one user's catches for the rest of the transaction."""
+    await conn.execute("select pg_advisory_xact_lock(%s)", (user_id,))
+
+
+async def find_by_key(conn: psycopg.AsyncConnection, key: UUID) -> Row | None:
+    return await _one(conn, "select * from catches where idempotency_key = %s", (key,))
+
+
+async def get_catch(conn: psycopg.AsyncConnection, catch_id: int) -> Row:
+    row = await _one(conn, "select * from catches where id = %s", (catch_id,))
+    assert row is not None
+    return row
+
+
+async def car_exists(conn: psycopg.AsyncConnection, label: str) -> bool:
+    # Exact label as sent: leading zeros matter.
+    return await _one(conn, "select 1 as ok from cars where label = %s", (label,)) is not None
+
+
+async def accepted_priors(
+    conn: psycopg.AsyncConnection, user_id: int, since: datetime
+) -> list[PriorCatch]:
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(
+            """
+            select server_ts, fix_ts, car_label, lat, lon, vehicle_id, trip_id
+            from catches
+            where user_id = %s and verdict = 'accepted' and server_ts >= %s
+            order by server_ts
+            """,
+            (user_id, since),
+        )
+        rows = await cur.fetchall()
+    return [
+        PriorCatch(
+            server_ts=r["server_ts"],
+            fix_ts=r["fix_ts"],
+            car_label=r["car_label"],
+            lat=r["lat"],
+            lon=r["lon"],
+            accepted=True,
+            vehicle_id=r["vehicle_id"],
+            trip_id=r["trip_id"],
+        )
+        for r in rows
+    ]
+
+
+async def has_accepted(conn: psycopg.AsyncConnection, user_id: int, car_label: str) -> bool:
+    row = await _one(
+        conn,
+        "select 1 as ok from catches"
+        " where user_id = %s and car_label = %s and verdict = 'accepted' limit 1",
+        (user_id, car_label),
+    )
+    return row is not None
+
+
+async def insert_catch(
+    conn: psycopg.AsyncConnection,
+    user_id: int,
+    req: CatchRequest,
+    verdict: Verdict,
+    now: datetime,
+    is_discovery: bool,
+) -> int | None:
+    """Insert the catch. Returns its id, or None if the idempotency key already exists."""
+    row = await _one(
+        conn,
+        """
+        insert into catches (
+          user_id, car_label, idempotency_key, lat, lon, accuracy_m, fix_ts, server_ts,
+          is_simulated, verdict, reason, vehicle_id, trip_id, station_id, min_distance_m,
+          tier_at_catch, is_discovery
+        ) values (
+          %(user_id)s, %(car_label)s, %(key)s, %(lat)s, %(lon)s, %(accuracy_m)s, %(fix_ts)s,
+          %(server_ts)s, %(is_simulated)s, %(verdict)s, %(reason)s, %(vehicle_id)s,
+          %(trip_id)s, %(station_id)s, %(min_distance_m)s, null, %(is_discovery)s
+        )
+        on conflict (idempotency_key) do nothing
+        returning id
+        """,
+        {
+            "user_id": user_id,
+            "car_label": req.car_label,
+            "key": req.idempotency_key,
+            "lat": req.lat,
+            "lon": req.lon,
+            "accuracy_m": req.accuracy_m,
+            "fix_ts": req.fix_ts,
+            "server_ts": now,
+            "is_simulated": req.is_simulated,
+            "verdict": "accepted" if verdict.accepted else "rejected",
+            "reason": verdict.reason.value if verdict.reason else None,
+            "vehicle_id": verdict.vehicle_id,
+            "trip_id": verdict.trip_id,
+            "station_id": verdict.station_id,
+            "min_distance_m": verdict.min_distance_m,
+            "is_discovery": is_discovery,
+        },
+    )
+    return None if row is None else row["id"]
+
+
+async def insert_ledger(
+    conn: psycopg.AsyncConnection, user_id: int, catch_id: int, is_discovery: bool, now: datetime
+) -> None:
+    """Accepted catches only: base, plus 2x base on a discovery (3x total)."""
+    rows = [(user_id, catch_id, "catch", BASE, now)]
+    if is_discovery:
+        rows.append((user_id, catch_id, "discovery", 2 * BASE, now))
+    async with conn.cursor() as cur:
+        await cur.executemany(
+            "insert into coin_ledger (user_id, catch_id, source, delta, ts)"
+            " values (%s, %s, %s, %s, %s)",
+            rows,
+        )
+
+
+def _iso_z(ts: datetime) -> str:
+    return ts.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+async def build_response(conn: psycopg.AsyncConnection, row: Row, replay: bool) -> dict:
+    """The catch response, identical for a fresh catch and for any retry of it.
+
+    Keys and order follow contract/examples/catch_accepted.json. min_distance_m is never
+    exposed: it would hand cheaters an oracle.
+    """
+    accepted = row["verdict"] == "accepted"
+    line = tier = tier_provisional = station_id = station_name = None
+    coins = 0
+    if accepted:
+        car = await _one(
+            conn, "select line, tier, tier_provisional from cars where label = %s",
+            (row["car_label"],),
+        )
+        if car is not None:
+            line, tier, tier_provisional = car["line"], car["tier"], car["tier_provisional"]
+        total = await _one(
+            conn,
+            "select coalesce(sum(delta), 0)::int as total from coin_ledger where catch_id = %s",
+            (row["id"],),
+        )
+        coins = total["total"]
+        station_id = row["station_id"]
+        if station_id is not None:
+            st = await _one(
+                conn, "select name from stations where stop_id = %s limit 1", (station_id,)
+            )
+            station_name = st["name"] if st else None
+    return {
+        "verdict": row["verdict"],
+        "reason": row["reason"],
+        "catch_id": row["id"],
+        "car_label": row["car_label"],
+        "line": line,
+        "tier": tier,
+        "tier_provisional": tier_provisional,
+        "coins_awarded": coins,
+        "is_discovery": bool(row["is_discovery"]) if accepted else False,
+        "station_id": station_id,
+        "station_name": station_name,
+        "server_ts": _iso_z(row["server_ts"]),
+        "replay": replay,
+    }
