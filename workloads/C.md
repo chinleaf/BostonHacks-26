@@ -22,19 +22,20 @@ Branch `wl/c-ios-catch`, created from `main` after M0. C1 can start before M0, b
 **Files:**
 
 - `ios/TDex.xcodeproj`. Created in Xcode 16+, iOS 17 deployment target, SwiftUI app lifecycle, using buildable (synchronized) folders.
+- **Don't clobber the skeleton.** S0 already created every Swift file below, empty, plus D's two seam views. Create the Xcode project in a temporary folder, move only `TDex.xcodeproj` (and `Assets.xcassets` if wanted) into `ios/`, then point the app target's synchronized folder at `ios/TDex/` and the test target's at `ios/TDexTests/`. Delete the wizard's own `ContentView.swift` and `TDexApp.swift`. The only `@main` is in `App/TDexApp.swift`.
+- Fill these S0 files (they exist empty):
 - Under `ios/TDex/`:
   - `App/TDexApp.swift`
   - `Shell/RootTabView.swift`
   - `API/Models.swift`, `API/APIClient.swift`, `API/LiveTransport.swift`, `API/MockTransport.swift`
   - `API/Mocks/*.json` (copies of `contract/examples/`)
   - `Catch/CatchRootView.swift` (placeholder)
-- D's stubs in `ios/TDex/Collection/`: `DexRootView.swift`, `LeaderboardRootView.swift`, `CarDetailView.swift`. Each is a placeholder view with a `// Owned by workload D` comment. C creates these once and never touches them again.
 - `ios/TDexTests/ContractTests.swift`.
-- `ios/TDexTests/Collection/Placeholder.swift`: an empty test file, so D has a test folder of its own inside the test target. The test target also uses a buildable folder.
+- Don't touch `ios/TDex/Collection/` or `ios/TDexTests/Collection/`. S0 already put D's seam views there, and `RootTabView` uses `DexRootView()` and `LeaderboardRootView()` as they are.
 
 **Decisions:**
 
-- Use buildable folders so a new file never edits `project.pbxproj`. Then open the project and add a file under `Collection/` to confirm `git diff` shows no `project.pbxproj` change.
+- Use buildable folders so a new file never edits `project.pbxproj`. Then open the project, add a throwaway Swift file under `Catch/`, confirm `git diff` shows no `project.pbxproj` change, and delete the file. Never use `Collection/` for this check; it's D's.
 - `APIClient` is a protocol with one method per endpoint. `Transport` is injected through the environment, Mock by default in previews and tests.
 - Models decode with `.convertFromSnakeCase` and ISO 8601 dates. `ReasonCode` is a Swift enum whose raw values exactly match the contract.
 - The mock JSON files are copies. A test guarantees they match the contract (below).

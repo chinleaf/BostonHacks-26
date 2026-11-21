@@ -21,9 +21,11 @@ Four people, four branches, no shared files after M0. A branch may only create o
 | C — iOS catch flow | `wl/c-ios-catch` | `ios/**` except `ios/TDex/Collection/**` and `ios/TDexTests/Collection/**`, `context/C.md` |
 | D — collection and leaderboard | `wl/d-collection` | `backend/app/read/**`, `backend/tests/read/**`, `backend/tests/fixtures/seed/**`, `backend/migrations/4??_*.sql`, `ios/TDex/Collection/**`, `ios/TDexTests/Collection/**`, `README.md`, `context/D.md` |
 
-**Frozen after M0** (changed only at a merge point, by the merge captain, with everyone's agreement): `CLAUDE.md`, `CONTEXT.md`, `PROMPTING.md`, `workloads/**`, `OWNERSHIP.toml`, `Makefile`, `scripts/**`, `contract/**`, `docker-compose.yml`, `.env.example`, `backend/pyproject.toml`, `backend/app/main.py`, `backend/app/core/**`, `backend/tests/core/**`, `backend/migrations/000_schema.sql`.
+**Frozen after M0** (changed only at a merge point, by the merge captain, with everyone's agreement): `CLAUDE.md`, `CONTEXT.md`, `PROMPTING.md`, `workloads/**`, `OWNERSHIP.toml`, `Makefile`, `scripts/**`, `contract/**`, `docker-compose.yml`, `.env.example`, `.gitignore`, `backend/pyproject.toml`, `backend/app/__init__.py`, `backend/app/main.py`, `backend/app/core/**`, `backend/tests/__init__.py`, `backend/tests/fixtures/__init__.py`, `backend/tests/core/**`, `backend/migrations/000_schema.sql`, `backend/migrations/.gitkeep`, `LICENSE`. `OWNERSHIP.toml` must list every one of these under a `frozen` section, so `make ownership` never sees them as unowned.
 
 `make ownership` runs `scripts/check_ownership.py`, which compares `git diff --name-only main...HEAD` against `OWNERSHIP.toml` for the current branch and exits non-zero on any path outside it. Run it before every commit. A failure means the commit is wrong, not the check.
+
+**Every file already exists.** S0 created every file the plan names, empty, inside its owner's folder. A commit fills files; it rarely creates new ones. A new file is fine only inside your own paths. If you need one outside them, stop.
 
 Reading another workload's code is fine. Importing it is fine where this file lists it as an interface. Editing it is never fine.
 
@@ -91,7 +93,8 @@ Each of these has a test that goes red when it's broken. Never weaken one to mak
 
 | Point | When | What happens |
 | --- | --- | --- |
-| M0 | ~0:45 | B1 lands on `main`. Everyone branches from it. |
+| S0 | ~0:10 | The skeleton commit lands on `main`: every folder and file in the repo, empty. C may branch from here. |
+| M0 | ~0:45 | B1 fills the frozen files and stubs on `main`. Everyone else branches from it. |
 | M1 | hour 12 | Merge to `main` in order A, B, D, C. After each: fresh DB, `make migrate`, `make test`. Then every branch rebases onto `main`. Deferred checks get run. |
 | M2 | hour 18 | Same order. Feature freeze: only fixes after this. |
 

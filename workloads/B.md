@@ -12,11 +12,11 @@ Branch `wl/b-catch` (B1 goes straight to `main`). B's owner is also the merge ca
 
 ## B1 — Scaffold, contract and schema (on `main`, target 45 minutes, before anyone branches)
 
-**Goal.** Create the repo so all four workloads can start in parallel without ever editing the same file. Everything in the frozen list is created here, real or stubbed.
+**Goal.** Fill the S0 skeleton so all four workloads can start in parallel without ever editing the same file. Every file below already exists empty from S0. B1 fills the frozen ones for real and puts stubs in the owner files that `main.py` imports. B1 creates no new paths, except the `contract/examples/*.json` files beyond those S0 made, if more turn out to be needed.
 
-**Files to create:**
+**Files to fill:**
 
-- Docs (copy in exactly as provided by the team): `CLAUDE.md`, `PROMPTING.md`, `workloads/A.md` through `workloads/D.md`.
+- The planning docs are already in from S0. Don't touch them.
 - `CONTEXT.md`, with headings for log, key decisions and Up Next. Plus `context/A.md` through `context/D.md`, each just a heading and "Up Next:".
 - `OWNERSHIP.toml`: a section per branch name with the globs from CLAUDE.md's ownership table.
 - `scripts/check_ownership.py`, `scripts/migrate.py`, `Makefile` (targets as in CLAUDE.md), `docker-compose.yml` (TimescaleDB, image tag pinned), `.env.example`, `.gitignore` (`.env`, `__pycache__`, `.venv`, `DerivedData`, `xcuserdata`).
@@ -39,7 +39,8 @@ Branch `wl/b-catch` (B1 goes straight to `main`). B's owner is also the merge ca
 - Real from the start: `app/auth/tokens.py`, which mints and verifies HS256 tokens with `JWT_SECRET` (claims `sub` = user id, `exp` = 30 days). Also `app/auth/deps.py`, where `current_user` verifies the bearer token or raises 401.
 - `contract/api.md`, covering these endpoints: `POST /auth/apple`, `POST /auth/dev`, `POST /catch`, `GET /me`, `GET /dex?line=`, `GET /cars/{label}`, `GET /leaderboard?window=&metric=`, `GET /health`. Use snake_case JSON and one error shape `{"error": {"code", "message"}}`. `POST /catch` responses include `replay: bool`.
 - `contract/examples/*.json`: one per response, plus `catch_rejected_<CODE>.json` for each of the 8 reason codes. The FEED_STALE example is a 503 with the error shape.
-- Tests in `backend/tests/core/`: `test_servicetime.py`, `test_no_wallclock.py`, `test_ownership.py`, `test_stubs_match_contract.py`. `ios/` is not created here; C1 does that.
+- Tests in `backend/tests/core/`: `test_servicetime.py`, `test_no_wallclock.py`, `test_ownership.py`, `test_stubs_match_contract.py`. B1 doesn't touch `ios/`. S0 created its files, and C1 creates the Xcode project.
+- In `pyproject.toml`, set pytest `testpaths = ["tests"]`. Every test folder has an `__init__.py` from S0, so same-named files like `tests/feed/test_cars.py` and `tests/read/test_cars.py` don't collide.
 
 **Decisions:**
 

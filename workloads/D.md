@@ -95,7 +95,7 @@ D never edits B's or C's files, and never writes to `catches`, `coin_ledger` or 
 
 ## D4 — iOS Dex and car detail (hours 8–12)
 
-**Files:** `ios/TDex/Collection/DexRootView.swift`, `DexViewModel.swift`, `CarDetailView.swift`, `CarTile.swift`, and `ios/TDexTests/Collection/DexTests.swift`. C1 creates that test folder with a placeholder, and D owns it from then on.
+**Files:** `ios/TDex/Collection/DexRootView.swift`, `DexViewModel.swift`, `CarDetailView.swift`, `CarTile.swift`, and `ios/TDexTests/Collection/DexTests.swift`. S0 creates that test folder, and D owns it from then on.
 
 **Decisions:**
 
