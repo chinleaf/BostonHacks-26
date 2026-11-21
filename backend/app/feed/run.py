@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 import httpx
 import psycopg
 
+from app.feed.snapshot import Snapshot
 from app.feed.stream import (
     API_VERSION,
     VEHICLES_URL,
@@ -56,17 +57,24 @@ class _Totals:
         self.inserted = 0
 
 
-def _stats_line(stats: ParseStats, totals: _Totals) -> str:
+def _stats_line(stats: ParseStats, totals: _Totals, snapshot: Snapshot | None = None) -> str:
     events = ",".join(f"{k}={v}" for k, v in sorted(stats.events.items())) or "none"
     skipped = (
         ",".join(f"{k}={v}" for k, v in sorted(stats.skipped_empty_carriages.items(), key=str))
         or "none"
     )
-    return (
+    line = (
         f"stats events[{events}] rows_attempted={totals.attempted} "
         f"rows_inserted={totals.inserted} skipped_empty_carriages[{skipped}] "
         f"malformed_vehicles={stats.malformed_vehicles} malformed_events={stats.malformed_events}"
     )
+    if snapshot is not None:
+        vehicles, cars = snapshot.counts()
+        line += (
+            f" snapshot_vehicles={vehicles} snapshot_cars={cars} "
+            f"snapshot_age_s={snapshot.age_s():.1f}"
+        )
+    return line
 
 
 def real_client() -> httpx.AsyncClient:
@@ -99,10 +107,29 @@ async def main(
         "MBTA-Version": API_VERSION,
     }
 
+    await consume(
+        client_factory=client_factory,
+        conn_factory=conn_factory,
+        snapshot=None,
+        url=url,
+        headers=headers,
+    )
+
+
+async def consume(
+    *,
+    client_factory: ClientFactory,
+    conn_factory: ConnFactory | None,
+    snapshot: Snapshot | None,
+    url: str,
+    headers: dict[str, str],
+) -> None:
+    """Stream events forever: rows -> snapshot (if any) -> DB (if conn_factory), with
+    reconnect and backoff. conn_factory=None never opens a DB connection (FEED_WRITE=0)."""
     stats = ParseStats()
     totals = _Totals()
     backoff = Backoff()
-    conn = await conn_factory()
+    conn = await conn_factory() if conn_factory is not None else None
     client = client_factory()
     last_stats = time.monotonic()
     log.info("connecting to %s (MBTA-Version %s)", _safe_target(url), API_VERSION)
@@ -111,15 +138,23 @@ async def main(
             try:
                 async for event in stream_events(client, url, headers):
                     rows = event_rows(event, stats)
-                    inserted = await write_rows(conn, rows)
+                    # Snapshot first, so /catch sees a train even if the DB write is slow.
+                    if snapshot is not None:
+                        snapshot.apply(event, rows)
+                    inserted = 0
+                    if conn is not None:
+                        inserted = await write_rows(conn, rows)
                     totals.attempted += len(rows)
                     totals.inserted += inserted
                     if event.type == "reset":
-                        log.info("reset written: attempted=%d inserted=%d", len(rows), inserted)
+                        if conn is not None:
+                            log.info("reset written: attempted=%d inserted=%d", len(rows), inserted)
+                        else:
+                            log.info("reset applied (no writer): rows=%d", len(rows))
                         backoff.reset()
                     now = time.monotonic()
                     if now - last_stats >= STATS_EVERY_S:
-                        log.info(_stats_line(stats, totals))
+                        log.info(_stats_line(stats, totals, snapshot))
                         last_stats = now
                 # Server closed the stream cleanly; treat it as a reconnect.
                 raise httpx.RemoteProtocolError("stream ended")
@@ -130,11 +165,14 @@ async def main(
                 await client.aclose()
                 client = client_factory()
             except psycopg.OperationalError as exc:
+                if conn_factory is None:
+                    raise
                 delay = backoff.next()
                 log.warning("reconnect db: %s; retrying in %.0fs", _reason(exc), delay)
                 await asyncio.sleep(delay)
                 try:
-                    await conn.close()
+                    if conn is not None:
+                        await conn.close()
                 except psycopg.Error:
                     pass
                 try:
@@ -142,9 +180,10 @@ async def main(
                 except psycopg.OperationalError as exc2:
                     log.warning("reconnect db failed: %s", _reason(exc2))
     finally:
-        log.info(_stats_line(stats, totals))
+        log.info(_stats_line(stats, totals, snapshot))
         await client.aclose()
-        await conn.close()
+        if conn is not None:
+            await conn.close()
 
 
 if __name__ == "__main__":

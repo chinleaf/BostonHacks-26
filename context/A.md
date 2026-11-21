@@ -72,3 +72,58 @@ until FEED_WRITE=1 make run-logger >> ~/a1-logger.log 2>&1; do sleep 5; done
 - `LiveFeed` answering `/catch` at M1.
 
 Up Next: A2 — live snapshot, history and the `FeedReader`.
+
+## A2 — LiveFeed, live snapshot and train history (2026-11-21, ~15:40 ET)
+
+Commit: `A2: LiveFeed with live snapshot and train history` (hash in `git log`).
+
+### What landed
+- `app/feed/snapshot.py`: `Snapshot(clock)`, pure, one `threading.Lock`. `reset` replaces
+  everything; `add`/`update` upsert and re-point that vehicle's cars (old cars unindexed);
+  empty-carriage add/update drops the vehicle; `remove` drops vehicle + cars. Any applied
+  event sets `last_event_at = clock()`. `age_s()` is `inf` before the first event.
+- `app/feed/reader.py`: `LiveFeed(snapshot, conninfo, clock)`. Sync DB through a lazy
+  `psycopg_pool.ConnectionPool(min 1, max 4, autocommit)`, opened on the first history query.
+- `app/feed/run.py`: loop factored into `consume(...)`. Order per event: `event_rows` →
+  `snapshot.apply` → `write_rows` (only if `conn_factory`). `conn_factory=None` never opens
+  a DB connection. Stats line adds `snapshot_vehicles/cars/age_s`. `main()` unchanged guards.
+- `app/feed/__init__.py`: real `get_feed()`, `start`/`_start`/`stop`. Embedded needs
+  `MBTA_API_KEY` (else `RuntimeError` at startup). Done-callback logs a dead consumer.
+  `EmptyStationIndex`/`get_stations()` unchanged (A4).
+- `app/feed/inspect.py`: `python -m app.feed.inspect <label> [--minutes] [--watch]`, own
+  process, embedded, never writes.
+
+### FeedReader behaviour B relies on
+- `trains_with_car(label, since)` returns the **whole train's** observations since `since`,
+  for every `(vehicle_id, trip_id)` that carried the label since `since` (DB + the live
+  snapshot), so a train that already left the snapshot is still found.
+- Trip-matched: the same vehicle on its next trip is a different train. `trip_id None`
+  matches `None` (`is not distinct from`).
+- Sorted by `(ts, vehicle_id)`; `car_labels` sorted; all `ts` UTC. Snapshot and DB rows for
+  the same `(vehicle_id, ts)` appear once.
+- `snapshot_age_s()` is `inf` when not embedded (`FEED_EMBEDDED` unset) → `FEED_STALE`.
+- `now()` is wall-clock UTC; `is_replay()` False until A7.
+
+### Tests
+12 new (4 snapshot, 8 reader), each red-proofed; A1's 9 still pass. `make test-A`: 104 passed,
+2 failed = the known B2 `/auth/apple`, `/auth/dev` failures in `tests/core`.
+
+### Live (local dev DB, Saturday ~15:29–15:37 ET)
+- L1: embedded API, `FEED_WRITE=0`, 150 s: rows 7669 → 7669. Stats: vehicles 80/79/79,
+  cars 271/265/265, age 0.0–0.4 s. Clean shutdown, no traceback.
+- L2: A1 logger writing; `inspect 3692`: Green-E G-10017 trip 77656462, 33 DB observations
+  20:31:49–20:35:51Z, all with lat/lon; ages 0.0–1.6 s. Direct SQL count 33 = 33.
+
+### Deferred checks
+- Embedded consumer under the merged API at M1 (`FEED_EMBEDDED=1`).
+- `LiveFeed` answering B's `/catch` at M1 (accepted catch for a recently seen car).
+- B6's single-writer handoff (`max(ts)` within 60 s after the switch).
+- `/health` exposing the API's own snapshot age (A6).
+- Host logger still running with fresh rows (A1 6b).
+
+### Concerns
+- History queries are sync: an `async def` `/catch` blocks the loop for each query (ms).
+- `FEED_EMBEDDED=1 FEED_WRITE=1` under uvicorn on Windows is untested: the async writer
+  connection needs a selector loop, and uvicorn may pick proactor there.
+
+Up Next: A3 — recorded fixture for B and replay.
