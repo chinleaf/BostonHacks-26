@@ -3,6 +3,7 @@
 ## Log
 
 - 2026-11-21 — B1 (M0): frozen files, contract, schema, stubs and ownership check on `main`.
+- 2026-11-21 — B1c (merge captain): DB port bound to 127.0.0.1; `.env.example` uses 127.0.0.1 (not localhost: ~2.5 s per connection on Windows, and hangs once the port is IPv4-only); core test stops expecting stub bytes from `/auth/*`. **Update your local `.env` to 127.0.0.1 and run `make db-up` again.**
 
 ## Key decisions
 

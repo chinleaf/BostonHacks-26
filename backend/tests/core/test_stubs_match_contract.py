@@ -50,8 +50,6 @@ def example(name: str) -> bytes:
     "method,path,body,auth_needed,example_name",
     [
         ("GET", "/health", None, False, "health.json"),
-        ("POST", "/auth/apple", {"identity_token": "x"}, False, "auth_token.json"),
-        ("POST", "/auth/dev", {"handle": "parkstreet"}, False, "auth_token.json"),
         ("POST", "/catch", CATCH_BODY, True, "catch_accepted.json"),
         ("GET", "/me", None, True, "me.json"),
         ("GET", "/dex?line=red", None, True, "dex_red.json"),
@@ -97,6 +95,16 @@ def test_protected_endpoints_401(client, method, path, body, case):
     r = client.request(method, path, json=body, headers=BAD_AUTH[case]())
     assert r.status_code == 401
     assert r.content == example("error.json")
+
+
+# /auth/* became real in B2, so its success bodies are covered by tests/auth. What stays
+# contract-level here (and needs no DB) is the disabled dev login looking like a missing route.
+@pytest.mark.parametrize("body", [{"handle": "parkstreet"}, {"handle": "X!"}])
+def test_dev_auth_disabled_is_404(client, monkeypatch, body):
+    monkeypatch.delenv("DEV_AUTH", raising=False)
+    r = client.post("/auth/dev", json=body)
+    assert r.status_code == 404
+    assert r.content == example("error_not_found.json")
 
 
 def test_unknown_route_404(client):
