@@ -1,0 +1,15 @@
+{
+  "verdict": "accepted",
+  "reason": null,
+  "catch_id": 1001,
+  "car_label": "1704",
+  "line": "red",
+  "tier": "rare",
+  "tier_provisional": true,
+  "coins_awarded": 120,
+  "is_discovery": true,
+  "station_id": "place-pktrm",
+  "station_name": "Park Street",
+  "server_ts": "2026-11-21T17:02:14Z",
+  "replay": false
+}

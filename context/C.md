@@ -1,3 +1,60 @@
 # Workload C
 
 Up Next:
+
+## C1a — Xcode project and tab shell
+- Hour: ~1 (Nov 21, 13:00–14:00 local) · commit `29b52d2`
+- Landed: Xcode project (synchronized folders, shared TDex scheme, Swift Testing, Swift 5 mode, nonisolated default, iOS 17.0), three-tab shell (`AppTab` enum, `.tabItem`), D's seam views used unchanged.
+- Bundle id: `com.bostonhacks26.TDex` (provisional until C2).
+
+## C1b — API client, models, mocks and contract tests
+- Hour: ~2 (Nov 21, ~14:00 local) · commit: see `git log --grep '^C1b:'`
+- Landed: `Models.swift` (TDexJSON coders, models, enums), `APIClient.swift`, `LiveTransport.swift`, `MockTransport.swift`, 19 byte-exact copies of `contract/examples/*.json` in `API/Mocks/`, `CatchHomeModel`, contract tests (16 tests passing).
+- Signatures D relies on:
+  - `protocol APIClient: Sendable` — `me()`, `dex(line:)`, `car(label:)`, `leaderboard(window:metric:)`, `health()`, `submitCatch(_:)`, `signInWithApple(identityToken:)`, `signInDev(handle:)`.
+  - `HTTPAPIClient.mock(_ transport: MockTransport = MockTransport())` — base URL `https://mock.invalid`; read it via `@Environment(\.apiClient)`, never build a transport.
+  - `actor MockTransport(overrides: [MockRoute: MockResponse])` — `.example(name)` or `.raw(Data, status:)`; only `dex(line: red)` and `leaderboard(day, coins)` have defaults, anything else throws `MockTransportError.noExample`; `requests` records calls.
+  - Models: `AuthToken`, `CatchRequest`, `CatchResult`, `Me`, `Dex` (`.Car`), `CarDetail`, `Leaderboard` (`.Row`, `.MeRow`), `Health`, `APIError`, `APIErrorEnvelope`.
+- Deferred checks: real `/me` decoding with no fallback values (M1); mocks still byte-match after the merge (M1); `LiveTransport` untested until C2.
+- Up Next: C2 — needs the human decision: Sign in with Apple vs dev-handle.
+
+## C1b — hash backfill
+- C1b commit: `93c6e68` (replaces the "see git log" placeholder above).
+
+## C2 — Dev-handle sign-in, Keychain token and auth header
+- Hour: ~3 (Nov 21, ~14:20 local) · commit: see `git log --grep '^C2:'`
+- Landed: `KeychainTokenStore` (generic password, AfterFirstUnlock, upsert), `AuthorizedTransport` (bearer header, 401 deletes token then calls `onUnauthorized`), `AuthSession`, `SignInView` ("Demo login"), `LiveTransport.init(session:)`, `HTTPAPIClient.mockBaseURL`, `TDexApp` switches on `auth.isSignedIn`. 24 tests pass.
+- **Decision:** dev-handle login (`POST /auth/dev`), gated `#if DEBUG || DEMO_LOGIN`. Production must run `DEV_AUTH=1` for the demo to sign in. No Sign in with Apple.
+- Header and 401 handling live in `AuthorizedTransport`, not `LiveTransport`, so the mock-backed app runs the same code as production. D reads `@Environment(\.apiClient)` as before; nothing D uses changed.
+- **Deferred to M1:** a real `/auth/dev` round trip creating exactly one `users` row; a real 401 from the server signing the app out.
+- Up Next: C3
+
+## C1c — Make the Xcode targets iOS-only
+- Hour: ~3.5 (Nov 21, ~14:45 local) · hash recorded in the next entry
+- Changed: both targets (TDex, TDexTests) now have `SDKROOT = iphoneos`, `SUPPORTED_PLATFORMS = iphoneos iphonesimulator`, `TARGETED_DEVICE_FAMILY = 1,2` (iPhone + iPad), and Mac Catalyst / Designed-for-iPad-on-Mac / visionOS support off. The wizard had made a multiplatform target (macOS, visionOS), which fails as soon as code uses UIKit. No code changes; 24 tests still pass.
+- Up Next: C3
+
+## C2 — hash backfill
+- C2 commit: `18e7ce3`. C1c: `8803d43` (iOS-only targets, iPhone + iPad).
+
+## C3 — Location provider and last good fix
+- Hour: ~4 (Nov 21, ~15:30 local) · commit: see `git log --grep '^C3:'`
+- Landed: `Fix` + `FixPolicy.choose` (pure: >150 m or invalid never kept; never goes back in time; newer as-good-or-better wins; a worse fresh fix replaces a better one only when it is over 10 min old), `LocationAccess` mapping (denied / reduced accuracy / not determined / authorized), `LocationProvider` (when-in-use only, `pausesLocationUpdatesAutomatically = false`), `LocationStateView` (age label refreshed every 15 s, Open Settings, DEBUG coordinate line), wired through `TDexApp`, `RootTabView`, `CatchRootView`. Info usage string `NSLocationWhenInUseUsageDescription` set in Build Settings (2 pbxproj lines). 34 tests pass.
+- Fix fields C4 sends in `POST /catch`: `lat`, `lon` (Fix.latitude/longitude), `accuracy_m` (horizontalAccuracy), `fix_ts` (Fix.timestamp, when the fix was taken), `is_simulated` (Fix.isSimulated). `catch_request.json` has exactly these plus `car_label` and `idempotency_key`.
+- `canCatch` / `blockReason` are what C4 binds the Catch button to. A stale fix does not block; the server owns STALE_LOCATION.
+- **Deferred:** an on-device underground check (the fix age climbs while the coordinates hold), done on the first device run at or before C5.
+- Up Next: C4
+
+## C3 — hash backfill
+- C3 commit: `3f5dfa2`.
+
+## C4 — Catch pad, idempotent submit and result card
+- Hour: ~5 (Nov 21, ~15:55 local) · commit: see `git log --grep '^C4:'`
+- Landed: `CatchViewModel` (4-digit pad, attempts, idempotency), `ReasonCopy` (exhaustive switch, no default), `ResultCardView` / `RejectCardView`, `CatchPadView`, `CatchRootView` layout, DEBUG-only `-mockCatchResponse <example>` launch override in `TDexApp`. 45 tests (44 pass, `renderCards` is opt-in via `TDEX_RENDER_CARDS`).
+- **Key rule:** a retry of the same attempt reuses its `idempotency_key`, fix and `fix_ts` unchanged; a new attempt gets a fresh key. The attempt ends only on a definitive server answer (a decoded result or a decoded API error). Timeouts, lost connections and undecodable bodies keep `pending`, so Retry is always safe.
+- Fields used from `CatchResult`: coins = `coinsAwarded` ("+120 coins"), discovery = `isDiscovery` (shown as "New!"); `line` and `tier` must be present on an accepted result or the card init fails and the user sees a generic error.
+- `submitDisabledReason` shows `location.blockReason` whenever `canCatch` is false, even with a fix present (permission revoked after a fix).
+- **Deferred to M1:**
+  - every real car label is 4 digits: your human runs `select length(label), count(*) from cars group by 1` on A's database.
+  - a real accepted catch through `LiveTransport` (C5).
+- Up Next: M1, then C5
