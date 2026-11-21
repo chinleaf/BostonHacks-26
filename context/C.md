@@ -1,6 +1,6 @@
 # Workload C
 
-Up Next:
+Up Next: C5 (point `LiveTransport` at B6's URL), then the post-merge checks below.
 
 ## C1a — Xcode project and tab shell
 - Hour: ~1 (Nov 21, 13:00–14:00 local) · commit `29b52d2`
@@ -58,3 +58,20 @@ Up Next:
   - every real car label is 4 digits: your human runs `select length(label), count(*) from cars group by 1` on A's database.
   - a real accepted catch through `LiveTransport` (C5).
 - Up Next: M1, then C5
+
+## C4 — hash backfill
+- C4 commit: `97d8f80`.
+
+## M1 — merged to main
+- Hour: ~M1 (Nov 21) · `wl/c-ios-catch` merged last, after A, B and D, as `ba28bab` ("M1: merge wl/c-ios-catch"). A dry-run merge-tree before merging showed no conflicts.
+- Verified on merged `main` (`ba28bab`): `xcodebuild test` on iPhone 17 (iOS 26.5) exits 0, `** TEST SUCCEEDED **`, 109 test-case results passed (parameterized cases counted separately), 0 failed, 1 skipped (`CatchTests/renderCards`, opt-in).
+- **Mocks still byte-match `contract/examples/`:** `ContractTests/mocksAreByteIdenticalToContract` passes for every file. This closes the C1b deferred check "mocks still byte-match after the merge".
+- Backend suite (`make test`) not run by C.
+- **Still deferred:**
+  - C5: `LiveTransport` base URL from B6 (the `TDexApp.swift` comment `LiveTransport + Config base URL at M1 (C5)` is still there). The app runs on mocks until then.
+  - A real `/auth/dev` round trip creating exactly one `users` row (needs `DEV_AUTH=1` on the host).
+  - Real `/me` decoding in the app with no fallback values (screenshot).
+  - A real accepted catch through `LiveTransport`.
+  - Every real car label is 4 digits: `select length(label), count(*) from cars group by 1`.
+  - On-device underground check (fix age climbs while coordinates hold).
+- Up Next: C5
