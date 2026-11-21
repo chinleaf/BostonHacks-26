@@ -135,8 +135,12 @@ def verify(req: CatchRequest, feed: FeedReader, stations: StationIndex,
         ):
             return _reject(ReasonCode.DUPLICATE, min_distance_m, match, stations)
 
-    # 8. TOO_FAST: every prior attempt (accepted or not) reported a real or spoofed position.
+    # 8. TOO_FAST: only accepted priors count. Their positions passed the proximity check, so
+    # they're trustworthy. A rejected prior may just be a poor GPS fix, and PriorCatch carries no
+    # accuracy to discount it with, so counting rejects could lock an honest player out.
     for pc in prior:
+        if not pc.accepted:
+            continue
         dt = abs(req.fix_ts - pc.fix_ts)
         if dt > T.RIDE_WINDOW:
             continue

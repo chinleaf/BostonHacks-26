@@ -75,3 +75,12 @@ Up Next: B3 `verify()` as a pure function
 - Deferred checks: the invariants on A3's real fixture (B6); a real Apple token from C2 (M1); accepted catch through LiveFeed (M1); FEED_STALE from a real stall (A6, then M1); `make test-C` once C1 lands.
 
 Up Next: B4 POST /catch wiring and the ledger
+
+### 2026-11-21 (hour ~4.5): B3b TOO_FAST counts accepted priors only
+
+- Changed: check 8 (`TOO_FAST`) now skips rejected priors. A rejected attempt may be a poor GPS fix, and `PriorCatch` has no accuracy field (`types.py` is frozen), so counting it could lock an honest player out for up to `RIDE_WINDOW`. Accepted priors passed the proximity check, so their positions are trusted. Window, radius and speed rules are unchanged; no threshold changed.
+- Tests: new `test_too_fast_ignores_rejected_prior_so_honest_player_is_not_locked_out` and `test_too_fast_still_catches_teleport_after_accepted_prior`. Four existing TOO_FAST cases (incl. invariant 4's scenario) used a rejected prior and now use an accepted one on another vehicle and trip. New scenario `too_fast_ignores_rejected_prior` (14 scenarios).
+- Note for B7: `min_distance_m` is the distance to the nearest observation in the proximity window (else in all fetched observations), **not** to the matched observation, which is chosen closest in time.
+- Deferred checks unchanged from B3.
+
+Up Next: B4

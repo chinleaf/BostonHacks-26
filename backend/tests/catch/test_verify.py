@@ -118,7 +118,7 @@ def test_duplicate():
 def test_too_fast():
     req = fix("FAR", -1)
     o = [obs(-1, "FAR", vehicle="V9", trip="T9", cars=("1704",))]
-    assert reason(check(req, o, [prior(-3, "S0", accepted=False)])) == "TOO_FAST"
+    assert reason(check(req, o, [prior(-3, "S0", vehicle="V2", trip="T2")])) == "TOO_FAST"
 
 
 # --- the six plan invariants ------------------------------------------------------------
@@ -157,6 +157,24 @@ def test_inv4_teleport_s0_then_far_2_min_later():
     o = [obs(-1, "FAR", vehicle="V9", trip="T9", cars=("1704",))]
     v = check(req, o, [prior(-3, "S0", car_label="1705", vehicle="V2", trip="T2")])
     assert reason(v) == "TOO_FAST"
+
+
+def test_too_fast_ignores_rejected_prior_so_honest_player_is_not_locked_out():
+    # A rejected attempt with a poor fix 1.5 km east of S0, 30 s before a good fix at S0:
+    # 1500 m / 30 s = 50 m/s would read as a jump, but a rejected position isn't trusted.
+    poor = prior(-1.5, "S0", car_label="1705", accepted=False, offset_east_m=1500)
+    assert haversine_m(poor.lat, poor.lon, STATIONS["S0"].lat, STATIONS["S0"].lon) > T.RADIUS_M
+    assert 1500 / 30 > T.MAX_SPEED_MPS
+    v = check(fix("S0", -1), [obs(-1, "S0")], [poor])
+    assert v.accepted, v
+
+
+def test_too_fast_still_catches_teleport_after_accepted_prior():
+    req = fix("FAR", -1)
+    o = [obs(-1, "FAR", vehicle="V9", trip="T9", cars=("1704",))]
+    accepted_at_s0 = prior(-3, "S0", car_label="1705", accepted=True, vehicle="V2", trip="T2")
+    assert accepted_at_s0.accepted
+    assert reason(check(req, o, [accepted_at_s0])) == "TOO_FAST"
 
 
 def test_inv5_feed_age_90s_is_feed_stale():
@@ -225,7 +243,8 @@ def test_second_code_of_each_pair_really_fails_on_its_own():
     same_train = [prior(-6, "S2", car_label="1705")]
     assert reason(check(fix("S2", -1), [obs(-1, "S2")], same_train)) == c.SAME_TRAIN
     assert reason(check(*at_s0_now(), [prior(-8, "S0", car_label="1704")])) == c.DUPLICATE
-    assert reason(check(*at_s0_now(), [prior(-2, "FAR", "1705", False)])) == c.TOO_FAST
+    teleport = [prior(-2, "FAR", "1705", vehicle="V2", trip="T2")]
+    assert reason(check(*at_s0_now(), teleport)) == c.TOO_FAST
 
 
 # --- boundaries -------------------------------------------------------------------------
@@ -302,7 +321,7 @@ def _min_distance_case(code: str):
         "TOO_FAST": lambda: check(
             fix("FAR", -1),
             [obs(-1, "FAR", vehicle="V9", trip="T9", cars=("1704",))],
-            [prior(-3, "S0", accepted=False)],
+            [prior(-3, "S0", vehicle="V2", trip="T2")],
         ),
     }[code]()
 

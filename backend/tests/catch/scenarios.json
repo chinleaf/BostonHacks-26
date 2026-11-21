@@ -87,9 +87,18 @@
     "name": "inv4_teleport_s0_then_far_2_min_later",
     "observations": [{"t_min": -1, "station": "FAR", "vehicle": "V9", "trip": "T9",
                       "cars": ["1704"]}],
-    "prior": [{"t_min": -3, "station": "S0", "car_label": "1705", "accepted": false}],
+    "prior": [{"t_min": -3, "station": "S0", "car_label": "1705", "accepted": true,
+               "vehicle": "V2", "trip": "T2"}],
     "request": {"car_label": "1704", "station": "FAR", "t_min": -1},
     "expected": "TOO_FAST"
+  },
+  {
+    "name": "too_fast_ignores_rejected_prior",
+    "observations": [{"t_min": -1, "station": "S0"}],
+    "prior": [{"t_min": -1.5, "station": "S0", "car_label": "1705", "accepted": false,
+               "offset_east_m": 1500}],
+    "request": {"car_label": "1704", "station": "S0", "t_min": -1},
+    "expected": "ACCEPTED"
   },
   {
     "name": "guard_off_line_fix_5km_north_of_s4",
