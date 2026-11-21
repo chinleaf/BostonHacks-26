@@ -20,8 +20,10 @@ struct HTTPAPIClient: APIClient {
     let baseURL: URL
     let transport: any Transport
 
+    static let mockBaseURL = URL(string: "https://mock.invalid")!
+
     static func mock(_ transport: MockTransport = MockTransport()) -> HTTPAPIClient {
-        HTTPAPIClient(baseURL: URL(string: "https://mock.invalid")!, transport: transport)
+        HTTPAPIClient(baseURL: mockBaseURL, transport: transport)
     }
 
     func signInWithApple(identityToken: String) async throws -> AuthToken {

@@ -17,3 +17,14 @@ Up Next:
   - Models: `AuthToken`, `CatchRequest`, `CatchResult`, `Me`, `Dex` (`.Car`), `CarDetail`, `Leaderboard` (`.Row`, `.MeRow`), `Health`, `APIError`, `APIErrorEnvelope`.
 - Deferred checks: real `/me` decoding with no fallback values (M1); mocks still byte-match after the merge (M1); `LiveTransport` untested until C2.
 - Up Next: C2 — needs the human decision: Sign in with Apple vs dev-handle.
+
+## C1b — hash backfill
+- C1b commit: `93c6e68` (replaces the "see git log" placeholder above).
+
+## C2 — Dev-handle sign-in, Keychain token and auth header
+- Hour: ~3 (Nov 21, ~14:20 local) · commit: see `git log --grep '^C2:'`
+- Landed: `KeychainTokenStore` (generic password, AfterFirstUnlock, upsert), `AuthorizedTransport` (bearer header, 401 deletes token then calls `onUnauthorized`), `AuthSession`, `SignInView` ("Demo login"), `LiveTransport.init(session:)`, `HTTPAPIClient.mockBaseURL`, `TDexApp` switches on `auth.isSignedIn`. 24 tests pass.
+- **Decision:** dev-handle login (`POST /auth/dev`), gated `#if DEBUG || DEMO_LOGIN`. Production must run `DEV_AUTH=1` for the demo to sign in. No Sign in with Apple.
+- Header and 401 handling live in `AuthorizedTransport`, not `LiveTransport`, so the mock-backed app runs the same code as production. D reads `@Environment(\.apiClient)` as before; nothing D uses changed.
+- **Deferred to M1:** a real `/auth/dev` round trip creating exactly one `users` row; a real 401 from the server signing the app out.
+- Up Next: C3
