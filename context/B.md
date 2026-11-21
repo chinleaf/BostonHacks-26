@@ -104,3 +104,12 @@ Up Next: B5 coins by tier
 - Deferred: accepted path through LiveFeed (M1), real Apple token (M1), FEED_STALE from a real stall (A6, then M1), B6 fixture invariants, `make test-C`.
 
 Up Next: M1 merge (B is merge captain), then B6
+
+### 2026-11-21 (hour ~13): B6a anti-cheat invariants on A3's recorded fixture
+
+- Landed on `wl/b-catch` (fast-forwarded to M1 `main`, `ba28bab`): `tests/catch/test_invariants_fixture.py`, tests only. It replays `obs_20261121_21.jsonl.gz` through `FixtureFeed(at=now)` with A4's real `StationIndexImpl.from_json()` (committed `stations.json`, no network or DB). All 5 `SCENARIOS.md` facts are hard-coded with their line numbers, and a test checks every field still appears in that fact's block. Covered: accept with platform→parent mapping (Orange and Green-D), the station rule alone (player at Mass Ave, train reported at Back Bay 729+ m away), TOO_FAR two stations on, inside versus outside the window before the fix, SAME_TRAIN (1550 after 1448), TOO_FAST (Reservoir to State in 2 min), FEED_STALE (age adapter 90 s), STALE_LOCATION, and an end-to-end `POST /catch` on `FixtureFeed` (accepted, `place-masta`, `replay: true`, ledger 40 + 80).
+- `k = 6`: a fix at Mass Ave 6 min after 1406 stopped there is TOO_FAR; at 5 min it still matches Back Bay by the station rule (B3's synthetic case was 5 min).
+- Real data didn't support invariant 1 as written for Orange: the fixture writes a row only on a stop or status change, and 1406 left Mass Ave 66 s after STOPPED_AT, so a fix at t + 1 min matches the 21:15:34 IN_TRANSIT_TO Back Bay row and the catch is stored at `place-bbsta`. The test pins that, with its precondition; the STOPPED_AT-time request proves `place-masta`. Green-D at t + 1 min is still stopped at Reservoir and maps as expected. Thresholds and `verify.py` unchanged (B7).
+- Deferred: accepted catch through LiveFeed in production (B6b with C5), real Apple token (C2), FEED_STALE from a real stall (A6), `make test-C`.
+
+Up Next: B6b production deploy (waiting on host/secrets/auth-dev decisions)
