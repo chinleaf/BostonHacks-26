@@ -28,3 +28,8 @@ Up Next:
 - Header and 401 handling live in `AuthorizedTransport`, not `LiveTransport`, so the mock-backed app runs the same code as production. D reads `@Environment(\.apiClient)` as before; nothing D uses changed.
 - **Deferred to M1:** a real `/auth/dev` round trip creating exactly one `users` row; a real 401 from the server signing the app out.
 - Up Next: C3
+
+## C1c — Make the Xcode targets iOS-only
+- Hour: ~3.5 (Nov 21, ~14:45 local) · hash recorded in the next entry
+- Changed: both targets (TDex, TDexTests) now have `SDKROOT = iphoneos`, `SUPPORTED_PLATFORMS = iphoneos iphonesimulator`, `TARGETED_DEVICE_FAMILY = 1,2` (iPhone + iPad), and Mac Catalyst / Designed-for-iPad-on-Mac / visionOS support off. The wizard had made a multiplatform target (macOS, visionOS), which fails as soon as code uses UIKit. No code changes; 24 tests still pass.
+- Up Next: C3
