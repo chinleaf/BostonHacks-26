@@ -46,11 +46,12 @@ def example(name: str) -> bytes:
     return (EXAMPLES / name).read_bytes()
 
 
+# /auth/* (B2) and POST /catch (B4) are real now; tests/auth and tests/catch cover their
+# bodies. Their 401s stay below, in PROTECTED.
 @pytest.mark.parametrize(
     "method,path,body,auth_needed,example_name",
     [
         ("GET", "/health", None, False, "health.json"),
-        ("POST", "/catch", CATCH_BODY, True, "catch_accepted.json"),
         ("GET", "/me", None, True, "me.json"),
         ("GET", "/dex?line=red", None, True, "dex_red.json"),
         ("GET", "/cars/1704", None, True, "car_detail.json"),

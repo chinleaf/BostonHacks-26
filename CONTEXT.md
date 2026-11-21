@@ -4,6 +4,7 @@
 
 - 2026-11-21 — B1 (M0): frozen files, contract, schema, stubs and ownership check on `main`.
 - 2026-11-21 — B1c (merge captain): DB port bound to 127.0.0.1; `.env.example` uses 127.0.0.1 (not localhost: ~2.5 s per connection on Windows, and hangs once the port is IPv4-only); core test stops expecting stub bytes from `/auth/*`. **Update your local `.env` to 127.0.0.1 and run `make db-up` again.**
+- 2026-11-21 — B1d (merge captain): core test drops the `POST /catch` byte-for-byte stub case (B4 made it real; tests/catch covers it). Its 401 cases stay.
 
 ## Key decisions
 
