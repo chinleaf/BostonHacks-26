@@ -26,6 +26,7 @@ paths = [
   "backend/migrations/000_schema.sql",
   "backend/migrations/.gitkeep",
   "LICENSE",
+  ".gitattributes",
 ]
 
 [branches."wl/a-feed"]

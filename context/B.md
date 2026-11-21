@@ -1,7 +1,5 @@
 # Workload B
 
-Up Next:
-
 ## Log
 
 ### 2026-11-21 ~12:50 ET (hour ~0:45, M0): B1 scaffold, contract and schema
@@ -13,3 +11,11 @@ Up Next:
 - Deferred checks: real Sign in with Apple token (B2, then M1 with C2); accepted catch through A's LiveFeed (M1); FEED_STALE from a real stream stall (A6, then M1); `make test-C` once C1 creates the Xcode project.
 
 Up Next: B2 sign-in endpoints
+
+### 2026-11-21 ~13:20 ET (hour ~1:15, M0): B1b force LF line endings and pin ruff
+
+- Landed: root `.gitattributes` (`* text=auto eol=lf`, plus binary rules for png/jpg/gz and `-text` for xcassets), added to `[frozen].paths` in `OWNERSHIP.toml`; `ruff==0.17.6` pinned in `backend/pyproject.toml`. Renormalizing changed no other tracked file.
+- CRLF fix verified in a fresh `core.autocrlf=true` clone: 0 files contain `\r` and `make test` passes. A clone at B1 (5da4d3d) had 59 such files and 23 failing tests.
+- Deferred checks unchanged from B1.
+
+Up Next: B2 (needs WSL2 or a containerized API; see Concerns)
