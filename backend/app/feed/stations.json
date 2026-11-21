@@ -1,0 +1,3717 @@
+{
+ "edges": [
+  [
+   "place-alfcl",
+   "place-davis",
+   "red"
+  ],
+  [
+   "place-alsgr",
+   "place-grigg",
+   "green"
+  ],
+  [
+   "place-alsgr",
+   "place-wrnst",
+   "green"
+  ],
+  [
+   "place-amory",
+   "place-babck",
+   "green"
+  ],
+  [
+   "place-amory",
+   "place-bucen",
+   "green"
+  ],
+  [
+   "place-andrw",
+   "place-brdwy",
+   "red"
+  ],
+  [
+   "place-andrw",
+   "place-jfk",
+   "red"
+  ],
+  [
+   "place-aport",
+   "place-mvbcl",
+   "blue"
+  ],
+  [
+   "place-aport",
+   "place-wimnl",
+   "blue"
+  ],
+  [
+   "place-aqucl",
+   "place-mvbcl",
+   "blue"
+  ],
+  [
+   "place-aqucl",
+   "place-state",
+   "blue"
+  ],
+  [
+   "place-armnl",
+   "place-boyls",
+   "green"
+  ],
+  [
+   "place-armnl",
+   "place-coecl",
+   "green"
+  ],
+  [
+   "place-asmnl",
+   "place-cedgr",
+   "mattapan"
+  ],
+  [
+   "place-asmnl",
+   "place-smmnl",
+   "red"
+  ],
+  [
+   "place-astao",
+   "place-sull",
+   "orange"
+  ],
+  [
+   "place-astao",
+   "place-welln",
+   "orange"
+  ],
+  [
+   "place-babck",
+   "place-brico",
+   "green"
+  ],
+  [
+   "place-balsq",
+   "place-mdftf",
+   "green"
+  ],
+  [
+   "place-balsq",
+   "place-mgngl",
+   "green"
+  ],
+  [
+   "place-bbsta",
+   "place-masta",
+   "orange"
+  ],
+  [
+   "place-bbsta",
+   "place-tumnl",
+   "orange"
+  ],
+  [
+   "place-bckhl",
+   "place-hsmnl",
+   "green"
+  ],
+  [
+   "place-bckhl",
+   "place-rvrwy",
+   "green"
+  ],
+  [
+   "place-bcnfd",
+   "place-brkhl",
+   "green"
+  ],
+  [
+   "place-bcnfd",
+   "place-rsmnl",
+   "green"
+  ],
+  [
+   "place-bcnwa",
+   "place-fbkst",
+   "green"
+  ],
+  [
+   "place-bcnwa",
+   "place-tapst",
+   "green"
+  ],
+  [
+   "place-bland",
+   "place-buest",
+   "green"
+  ],
+  [
+   "place-bland",
+   "place-kencl",
+   "green"
+  ],
+  [
+   "place-bmmnl",
+   "place-rbmnl",
+   "blue"
+  ],
+  [
+   "place-bmmnl",
+   "place-sdmnl",
+   "blue"
+  ],
+  [
+   "place-bndhl",
+   "place-fbkst",
+   "green"
+  ],
+  [
+   "place-bndhl",
+   "place-sumav",
+   "green"
+  ],
+  [
+   "place-bomnl",
+   "place-gover",
+   "blue"
+  ],
+  [
+   "place-boyls",
+   "place-pktrm",
+   "green"
+  ],
+  [
+   "place-brdwy",
+   "place-sstat",
+   "red"
+  ],
+  [
+   "place-brico",
+   "place-harvd",
+   "green"
+  ],
+  [
+   "place-brkhl",
+   "place-bvmnl",
+   "green"
+  ],
+  [
+   "place-brmnl",
+   "place-fenwd",
+   "green"
+  ],
+  [
+   "place-brmnl",
+   "place-lngmd",
+   "green"
+  ],
+  [
+   "place-brntn",
+   "place-qamnl",
+   "red"
+  ],
+  [
+   "place-bucen",
+   "place-buest",
+   "green"
+  ],
+  [
+   "place-butlr",
+   "place-cedgr",
+   "mattapan"
+  ],
+  [
+   "place-butlr",
+   "place-miltt",
+   "mattapan"
+  ],
+  [
+   "place-bvmnl",
+   "place-longw",
+   "green"
+  ],
+  [
+   "place-capst",
+   "place-matt",
+   "mattapan"
+  ],
+  [
+   "place-capst",
+   "place-valrd",
+   "mattapan"
+  ],
+  [
+   "place-ccmnl",
+   "place-north",
+   "orange"
+  ],
+  [
+   "place-ccmnl",
+   "place-sull",
+   "orange"
+  ],
+  [
+   "place-cenav",
+   "place-miltt",
+   "mattapan"
+  ],
+  [
+   "place-cenav",
+   "place-valrd",
+   "mattapan"
+  ],
+  [
+   "place-chhil",
+   "place-newto",
+   "green"
+  ],
+  [
+   "place-chhil",
+   "place-rsmnl",
+   "green"
+  ],
+  [
+   "place-chill",
+   "place-chswk",
+   "green"
+  ],
+  [
+   "place-chill",
+   "place-sougr",
+   "green"
+  ],
+  [
+   "place-chmnl",
+   "place-knncl",
+   "red"
+  ],
+  [
+   "place-chmnl",
+   "place-pktrm",
+   "red"
+  ],
+  [
+   "place-chncl",
+   "place-dwnxg",
+   "orange"
+  ],
+  [
+   "place-chncl",
+   "place-tumnl",
+   "orange"
+  ],
+  [
+   "place-chswk",
+   "place-sthld",
+   "green"
+  ],
+  [
+   "place-clmnl",
+   "place-engav",
+   "green"
+  ],
+  [
+   "place-cntsq",
+   "place-harsq",
+   "red"
+  ],
+  [
+   "place-cntsq",
+   "place-knncl",
+   "red"
+  ],
+  [
+   "place-coecl",
+   "place-hymnl",
+   "green"
+  ],
+  [
+   "place-coecl",
+   "place-prmnl",
+   "green"
+  ],
+  [
+   "place-cool",
+   "place-stpul",
+   "green"
+  ],
+  [
+   "place-cool",
+   "place-sumav",
+   "green"
+  ],
+  [
+   "place-davis",
+   "place-portr",
+   "red"
+  ],
+  [
+   "place-denrd",
+   "place-engav",
+   "green"
+  ],
+  [
+   "place-denrd",
+   "place-tapst",
+   "green"
+  ],
+  [
+   "place-dwnxg",
+   "place-pktrm",
+   "red"
+  ],
+  [
+   "place-dwnxg",
+   "place-sstat",
+   "red"
+  ],
+  [
+   "place-dwnxg",
+   "place-state",
+   "orange"
+  ],
+  [
+   "place-eliot",
+   "place-newtn",
+   "green"
+  ],
+  [
+   "place-eliot",
+   "place-waban",
+   "green"
+  ],
+  [
+   "place-esomr",
+   "place-gilmn",
+   "green"
+  ],
+  [
+   "place-esomr",
+   "place-lech",
+   "green"
+  ],
+  [
+   "place-fenwd",
+   "place-mispk",
+   "green"
+  ],
+  [
+   "place-fenwy",
+   "place-kencl",
+   "green"
+  ],
+  [
+   "place-fenwy",
+   "place-longw",
+   "green"
+  ],
+  [
+   "place-fldcr",
+   "place-shmnl",
+   "red"
+  ],
+  [
+   "place-fldcr",
+   "place-smmnl",
+   "red"
+  ],
+  [
+   "place-forhl",
+   "place-grnst",
+   "orange"
+  ],
+  [
+   "place-gilmn",
+   "place-mgngl",
+   "green"
+  ],
+  [
+   "place-gover",
+   "place-haecl",
+   "green"
+  ],
+  [
+   "place-gover",
+   "place-pktrm",
+   "green"
+  ],
+  [
+   "place-gover",
+   "place-state",
+   "blue"
+  ],
+  [
+   "place-grigg",
+   "place-harvd",
+   "green"
+  ],
+  [
+   "place-grnst",
+   "place-sbmnl",
+   "orange"
+  ],
+  [
+   "place-haecl",
+   "place-north",
+   "green"
+  ],
+  [
+   "place-haecl",
+   "place-north",
+   "orange"
+  ],
+  [
+   "place-haecl",
+   "place-state",
+   "orange"
+  ],
+  [
+   "place-harsq",
+   "place-portr",
+   "red"
+  ],
+  [
+   "place-hwsst",
+   "place-kntst",
+   "green"
+  ],
+  [
+   "place-hwsst",
+   "place-smary",
+   "green"
+  ],
+  [
+   "place-hymnl",
+   "place-kencl",
+   "green"
+  ],
+  [
+   "place-jaksn",
+   "place-rcmnl",
+   "orange"
+  ],
+  [
+   "place-jaksn",
+   "place-sbmnl",
+   "orange"
+  ],
+  [
+   "place-jfk",
+   "place-nqncy",
+   "red"
+  ],
+  [
+   "place-jfk",
+   "place-shmnl",
+   "red"
+  ],
+  [
+   "place-kencl",
+   "place-smary",
+   "green"
+  ],
+  [
+   "place-kntst",
+   "place-stpul",
+   "green"
+  ],
+  [
+   "place-lake",
+   "place-sougr",
+   "green"
+  ],
+  [
+   "place-lech",
+   "place-spmnl",
+   "green"
+  ],
+  [
+   "place-lech",
+   "place-unsqu",
+   "green"
+  ],
+  [
+   "place-lngmd",
+   "place-mfa",
+   "green"
+  ],
+  [
+   "place-masta",
+   "place-rugg",
+   "orange"
+  ],
+  [
+   "place-mfa",
+   "place-nuniv",
+   "green"
+  ],
+  [
+   "place-mispk",
+   "place-rvrwy",
+   "green"
+  ],
+  [
+   "place-mlmnl",
+   "place-ogmnl",
+   "orange"
+  ],
+  [
+   "place-mlmnl",
+   "place-welln",
+   "orange"
+  ],
+  [
+   "place-newtn",
+   "place-newto",
+   "green"
+  ],
+  [
+   "place-north",
+   "place-spmnl",
+   "green"
+  ],
+  [
+   "place-nqncy",
+   "place-wlsta",
+   "red"
+  ],
+  [
+   "place-nuniv",
+   "place-symcl",
+   "green"
+  ],
+  [
+   "place-orhte",
+   "place-sdmnl",
+   "blue"
+  ],
+  [
+   "place-orhte",
+   "place-wimnl",
+   "blue"
+  ],
+  [
+   "place-prmnl",
+   "place-symcl",
+   "green"
+  ],
+  [
+   "place-qamnl",
+   "place-qnctr",
+   "red"
+  ],
+  [
+   "place-qnctr",
+   "place-wlsta",
+   "red"
+  ],
+  [
+   "place-rbmnl",
+   "place-wondl",
+   "blue"
+  ],
+  [
+   "place-rcmnl",
+   "place-rugg",
+   "orange"
+  ],
+  [
+   "place-river",
+   "place-woodl",
+   "green"
+  ],
+  [
+   "place-sthld",
+   "place-wascm",
+   "green"
+  ],
+  [
+   "place-waban",
+   "place-woodl",
+   "green"
+  ],
+  [
+   "place-wascm",
+   "place-wrnst",
+   "green"
+  ]
+ ],
+ "fetched_at": "2026-11-21T22:08:52+00:00",
+ "format": "tdex-stations-v1",
+ "mbta_version": "2026-11-06",
+ "platforms": [
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-babck",
+   "stop_id": "170136"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-babck",
+   "stop_id": "170137"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-amory",
+   "stop_id": "170140"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-amory",
+   "stop_id": "170141"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-forhl",
+   "stop_id": "70001"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-grnst",
+   "stop_id": "70002"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-grnst",
+   "stop_id": "70003"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-sbmnl",
+   "stop_id": "70004"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-sbmnl",
+   "stop_id": "70005"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-jaksn",
+   "stop_id": "70006"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-jaksn",
+   "stop_id": "70007"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-rcmnl",
+   "stop_id": "70008"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-rcmnl",
+   "stop_id": "70009"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-rugg",
+   "stop_id": "70010"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-rugg",
+   "stop_id": "70011"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-masta",
+   "stop_id": "70012"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-masta",
+   "stop_id": "70013"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-bbsta",
+   "stop_id": "70014"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-bbsta",
+   "stop_id": "70015"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-tumnl",
+   "stop_id": "70016"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-tumnl",
+   "stop_id": "70017"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-chncl",
+   "stop_id": "70018"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-chncl",
+   "stop_id": "70019"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-dwnxg",
+   "stop_id": "70020"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-dwnxg",
+   "stop_id": "70021"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-state",
+   "stop_id": "70022"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-state",
+   "stop_id": "70023"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-haecl",
+   "stop_id": "70024"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-haecl",
+   "stop_id": "70025"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-north",
+   "stop_id": "70026"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-north",
+   "stop_id": "70027"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-ccmnl",
+   "stop_id": "70028"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-ccmnl",
+   "stop_id": "70029"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-sull",
+   "stop_id": "70030"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-sull",
+   "stop_id": "70031"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-welln",
+   "stop_id": "70032"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-welln",
+   "stop_id": "70033"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-mlmnl",
+   "stop_id": "70034"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-mlmnl",
+   "stop_id": "70035"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-ogmnl",
+   "stop_id": "70036"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-bomnl",
+   "stop_id": "70038"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-gover",
+   "stop_id": "70039"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-gover",
+   "stop_id": "70040"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-state",
+   "stop_id": "70041"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-state",
+   "stop_id": "70042"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-aqucl",
+   "stop_id": "70043"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-aqucl",
+   "stop_id": "70044"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-mvbcl",
+   "stop_id": "70045"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-mvbcl",
+   "stop_id": "70046"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-aport",
+   "stop_id": "70047"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-aport",
+   "stop_id": "70048"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-wimnl",
+   "stop_id": "70049"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-wimnl",
+   "stop_id": "70050"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-orhte",
+   "stop_id": "70051"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-orhte",
+   "stop_id": "70052"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-sdmnl",
+   "stop_id": "70053"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-sdmnl",
+   "stop_id": "70054"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-bmmnl",
+   "stop_id": "70055"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-bmmnl",
+   "stop_id": "70056"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-rbmnl",
+   "stop_id": "70057"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-rbmnl",
+   "stop_id": "70058"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-wondl",
+   "stop_id": "70059"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-wondl",
+   "stop_id": "70060"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-alfcl",
+   "stop_id": "70061"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-davis",
+   "stop_id": "70063"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-davis",
+   "stop_id": "70064"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-portr",
+   "stop_id": "70065"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-portr",
+   "stop_id": "70066"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-harsq",
+   "stop_id": "70067"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-harsq",
+   "stop_id": "70068"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-cntsq",
+   "stop_id": "70069"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-cntsq",
+   "stop_id": "70070"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-knncl",
+   "stop_id": "70071"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-knncl",
+   "stop_id": "70072"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-chmnl",
+   "stop_id": "70073"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-chmnl",
+   "stop_id": "70074"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-pktrm",
+   "stop_id": "70075"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-pktrm",
+   "stop_id": "70076"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-dwnxg",
+   "stop_id": "70077"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-dwnxg",
+   "stop_id": "70078"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-sstat",
+   "stop_id": "70079"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-sstat",
+   "stop_id": "70080"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-brdwy",
+   "stop_id": "70081"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-brdwy",
+   "stop_id": "70082"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-andrw",
+   "stop_id": "70083"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-andrw",
+   "stop_id": "70084"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-jfk",
+   "stop_id": "70085"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-jfk",
+   "stop_id": "70086"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-shmnl",
+   "stop_id": "70087"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-shmnl",
+   "stop_id": "70088"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-fldcr",
+   "stop_id": "70089"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-fldcr",
+   "stop_id": "70090"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-smmnl",
+   "stop_id": "70091"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-smmnl",
+   "stop_id": "70092"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-asmnl",
+   "stop_id": "70093"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-asmnl",
+   "stop_id": "70094"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-jfk",
+   "stop_id": "70095"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-jfk",
+   "stop_id": "70096"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-nqncy",
+   "stop_id": "70097"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-nqncy",
+   "stop_id": "70098"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-wlsta",
+   "stop_id": "70099"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-wlsta",
+   "stop_id": "70100"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-qnctr",
+   "stop_id": "70101"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-qnctr",
+   "stop_id": "70102"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-qamnl",
+   "stop_id": "70103"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-qamnl",
+   "stop_id": "70104"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-brntn",
+   "stop_id": "70105"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-lake",
+   "stop_id": "70106"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-lake",
+   "stop_id": "70107"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-sougr",
+   "stop_id": "70110"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-sougr",
+   "stop_id": "70111"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-chill",
+   "stop_id": "70112"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-chill",
+   "stop_id": "70113"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-chswk",
+   "stop_id": "70114"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-chswk",
+   "stop_id": "70115"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-sthld",
+   "stop_id": "70116"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-sthld",
+   "stop_id": "70117"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-wascm",
+   "stop_id": "70120"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-wascm",
+   "stop_id": "70121"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-wrnst",
+   "stop_id": "70124"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-wrnst",
+   "stop_id": "70125"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-alsgr",
+   "stop_id": "70126"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-alsgr",
+   "stop_id": "70127"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-grigg",
+   "stop_id": "70128"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-grigg",
+   "stop_id": "70129"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-harvd",
+   "stop_id": "70130"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-harvd",
+   "stop_id": "70131"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-brico",
+   "stop_id": "70134"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-brico",
+   "stop_id": "70135"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bucen",
+   "stop_id": "70144"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bucen",
+   "stop_id": "70145"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-buest",
+   "stop_id": "70146"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-buest",
+   "stop_id": "70147"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bland",
+   "stop_id": "70148"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bland",
+   "stop_id": "70149"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-kencl",
+   "stop_id": "70150"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-kencl",
+   "stop_id": "70151"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-hymnl",
+   "stop_id": "70152"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-hymnl",
+   "stop_id": "70153"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-coecl",
+   "stop_id": "70154"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-coecl",
+   "stop_id": "70155"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-armnl",
+   "stop_id": "70156"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-armnl",
+   "stop_id": "70157"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-boyls",
+   "stop_id": "70158"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-boyls",
+   "stop_id": "70159"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-river",
+   "stop_id": "70160"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-river",
+   "stop_id": "70161"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-woodl",
+   "stop_id": "70162"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-woodl",
+   "stop_id": "70163"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-waban",
+   "stop_id": "70164"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-waban",
+   "stop_id": "70165"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-eliot",
+   "stop_id": "70166"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-eliot",
+   "stop_id": "70167"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-newtn",
+   "stop_id": "70168"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-newtn",
+   "stop_id": "70169"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-newto",
+   "stop_id": "70170"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-newto",
+   "stop_id": "70171"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-chhil",
+   "stop_id": "70172"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-chhil",
+   "stop_id": "70173"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-rsmnl",
+   "stop_id": "70174"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-rsmnl",
+   "stop_id": "70175"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bcnfd",
+   "stop_id": "70176"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bcnfd",
+   "stop_id": "70177"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-brkhl",
+   "stop_id": "70178"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-brkhl",
+   "stop_id": "70179"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bvmnl",
+   "stop_id": "70180"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bvmnl",
+   "stop_id": "70181"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-longw",
+   "stop_id": "70182"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-longw",
+   "stop_id": "70183"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-fenwy",
+   "stop_id": "70186"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-fenwy",
+   "stop_id": "70187"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-pktrm",
+   "stop_id": "70196"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-pktrm",
+   "stop_id": "70197"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-pktrm",
+   "stop_id": "70198"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-pktrm",
+   "stop_id": "70199"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-pktrm",
+   "stop_id": "70200"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-gover",
+   "stop_id": "70201"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-gover",
+   "stop_id": "70202"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-haecl",
+   "stop_id": "70203"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-haecl",
+   "stop_id": "70204"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-north",
+   "stop_id": "70205"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-north",
+   "stop_id": "70206"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-spmnl",
+   "stop_id": "70207"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-spmnl",
+   "stop_id": "70208"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-smary",
+   "stop_id": "70211"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-smary",
+   "stop_id": "70212"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-hwsst",
+   "stop_id": "70213"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-hwsst",
+   "stop_id": "70214"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-kntst",
+   "stop_id": "70215"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-kntst",
+   "stop_id": "70216"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-stpul",
+   "stop_id": "70217"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-stpul",
+   "stop_id": "70218"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-cool",
+   "stop_id": "70219"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-cool",
+   "stop_id": "70220"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-sumav",
+   "stop_id": "70223"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-sumav",
+   "stop_id": "70224"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bndhl",
+   "stop_id": "70225"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bndhl",
+   "stop_id": "70226"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-fbkst",
+   "stop_id": "70227"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-fbkst",
+   "stop_id": "70228"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bcnwa",
+   "stop_id": "70229"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bcnwa",
+   "stop_id": "70230"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-tapst",
+   "stop_id": "70231"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-tapst",
+   "stop_id": "70232"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-denrd",
+   "stop_id": "70233"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-denrd",
+   "stop_id": "70234"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-engav",
+   "stop_id": "70235"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-engav",
+   "stop_id": "70236"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-clmnl",
+   "stop_id": "70237"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-clmnl",
+   "stop_id": "70238"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-prmnl",
+   "stop_id": "70239"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-prmnl",
+   "stop_id": "70240"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-symcl",
+   "stop_id": "70241"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-symcl",
+   "stop_id": "70242"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-nuniv",
+   "stop_id": "70243"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-nuniv",
+   "stop_id": "70244"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-mfa",
+   "stop_id": "70245"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-mfa",
+   "stop_id": "70246"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-lngmd",
+   "stop_id": "70247"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-lngmd",
+   "stop_id": "70248"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-brmnl",
+   "stop_id": "70249"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-brmnl",
+   "stop_id": "70250"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-fenwd",
+   "stop_id": "70251"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-fenwd",
+   "stop_id": "70252"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-mispk",
+   "stop_id": "70253"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-mispk",
+   "stop_id": "70254"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-rvrwy",
+   "stop_id": "70255"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-rvrwy",
+   "stop_id": "70256"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bckhl",
+   "stop_id": "70257"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-bckhl",
+   "stop_id": "70258"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-hsmnl",
+   "stop_id": "70260"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-asmnl",
+   "stop_id": "70261"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-cedgr",
+   "stop_id": "70263"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-cedgr",
+   "stop_id": "70264"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-butlr",
+   "stop_id": "70265"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-butlr",
+   "stop_id": "70266"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-miltt",
+   "stop_id": "70267"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-miltt",
+   "stop_id": "70268"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-cenav",
+   "stop_id": "70269"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-cenav",
+   "stop_id": "70270"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-valrd",
+   "stop_id": "70271"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-valrd",
+   "stop_id": "70272"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-capst",
+   "stop_id": "70273"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-capst",
+   "stop_id": "70274"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-matt",
+   "stop_id": "70275"
+  },
+  {
+   "lines": [
+    "mattapan"
+   ],
+   "parent_stop_id": "place-matt",
+   "stop_id": "70276"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-astao",
+   "stop_id": "70278"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-astao",
+   "stop_id": "70279"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-lech",
+   "stop_id": "70501"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-lech",
+   "stop_id": "70502"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-unsqu",
+   "stop_id": "70503"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-unsqu",
+   "stop_id": "70504"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-gilmn",
+   "stop_id": "70505"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-gilmn",
+   "stop_id": "70506"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-mgngl",
+   "stop_id": "70507"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-mgngl",
+   "stop_id": "70508"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-balsq",
+   "stop_id": "70509"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-balsq",
+   "stop_id": "70510"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-mdftf",
+   "stop_id": "70511"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-mdftf",
+   "stop_id": "70512"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-esomr",
+   "stop_id": "70513"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-esomr",
+   "stop_id": "70514"
+  },
+  {
+   "lines": [
+    "blue"
+   ],
+   "parent_stop_id": "place-bomnl",
+   "stop_id": "70838"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-kencl",
+   "stop_id": "71150"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-kencl",
+   "stop_id": "71151"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-pktrm",
+   "stop_id": "71199"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-alfcl",
+   "stop_id": "Alewife-01"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-alfcl",
+   "stop_id": "Alewife-02"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-brntn",
+   "stop_id": "Braintree-01"
+  },
+  {
+   "lines": [
+    "red"
+   ],
+   "parent_stop_id": "place-brntn",
+   "stop_id": "Braintree-02"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-forhl",
+   "stop_id": "Forest Hills-01"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-forhl",
+   "stop_id": "Forest Hills-02"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-gover",
+   "stop_id": "Government Center-Brattle"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-ogmnl",
+   "stop_id": "Oak Grove-01"
+  },
+  {
+   "lines": [
+    "orange"
+   ],
+   "parent_stop_id": "place-ogmnl",
+   "stop_id": "Oak Grove-02"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-unsqu",
+   "stop_id": "Union Square-01"
+  },
+  {
+   "lines": [
+    "green"
+   ],
+   "parent_stop_id": "place-unsqu",
+   "stop_id": "Union Square-02"
+  }
+ ],
+ "stations": [
+  {
+   "lat": 42.39583,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.141287,
+   "name": "Alewife",
+   "stop_id": "place-alfcl"
+  },
+  {
+   "lat": 42.348701,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.137955,
+   "name": "Allston Street",
+   "stop_id": "place-alsgr"
+  },
+  {
+   "lat": 42.350992,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.114748,
+   "name": "Amory Street",
+   "stop_id": "place-amory"
+  },
+  {
+   "lat": 42.330154,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.057655,
+   "name": "Andrew",
+   "stop_id": "place-andrw"
+  },
+  {
+   "lat": 42.374262,
+   "lines": [
+    "blue"
+   ],
+   "lon": -71.030395,
+   "name": "Airport",
+   "stop_id": "place-aport"
+  },
+  {
+   "lat": 42.359784,
+   "lines": [
+    "blue"
+   ],
+   "lon": -71.051652,
+   "name": "Aquarium",
+   "stop_id": "place-aqucl"
+  },
+  {
+   "lat": 42.351902,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.070893,
+   "name": "Arlington",
+   "stop_id": "place-armnl"
+  },
+  {
+   "lat": 42.28452,
+   "lines": [
+    "mattapan",
+    "red"
+   ],
+   "lon": -71.063777,
+   "name": "Ashmont",
+   "stop_id": "place-asmnl"
+  },
+  {
+   "lat": 42.392811,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.077257,
+   "name": "Assembly",
+   "stop_id": "place-astao"
+  },
+  {
+   "lat": 42.351616,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.119924,
+   "name": "Babcock Street",
+   "stop_id": "place-babck"
+  },
+  {
+   "lat": 42.399889,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.111003,
+   "name": "Ball Square",
+   "stop_id": "place-balsq"
+  },
+  {
+   "lat": 42.34735,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.075727,
+   "name": "Back Bay",
+   "stop_id": "place-bbsta"
+  },
+  {
+   "lat": 42.330139,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.111313,
+   "name": "Back of the Hill",
+   "stop_id": "place-bckhl"
+  },
+  {
+   "lat": 42.335765,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.140455,
+   "name": "Beaconsfield",
+   "stop_id": "place-bcnfd"
+  },
+  {
+   "lat": 42.339394,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.13533,
+   "name": "Washington Square",
+   "stop_id": "place-bcnwa"
+  },
+  {
+   "lat": 42.349293,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.100258,
+   "name": "Blandford Street",
+   "stop_id": "place-bland"
+  },
+  {
+   "lat": 42.3975423,
+   "lines": [
+    "blue"
+   ],
+   "lon": -70.9923194,
+   "name": "Beachmont",
+   "stop_id": "place-bmmnl"
+  },
+  {
+   "lat": 42.340013,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.128701,
+   "name": "Brandon Hall",
+   "stop_id": "place-bndhl"
+  },
+  {
+   "lat": 42.361365,
+   "lines": [
+    "blue"
+   ],
+   "lon": -71.062037,
+   "name": "Bowdoin",
+   "stop_id": "place-bomnl"
+  },
+  {
+   "lat": 42.35302,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.06459,
+   "name": "Boylston",
+   "stop_id": "place-boyls"
+  },
+  {
+   "lat": 42.342622,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.056967,
+   "name": "Broadway",
+   "stop_id": "place-brdwy"
+  },
+  {
+   "lat": 42.351967,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.125031,
+   "name": "Packard's Corner",
+   "stop_id": "place-brico"
+  },
+  {
+   "lat": 42.331316,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.126683,
+   "name": "Brookline Hills",
+   "stop_id": "place-brkhl"
+  },
+  {
+   "lat": 42.334229,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.104609,
+   "name": "Brigham Circle",
+   "stop_id": "place-brmnl"
+  },
+  {
+   "lat": 42.2078543,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.0011385,
+   "name": "Braintree",
+   "stop_id": "place-brntn"
+  },
+  {
+   "lat": 42.350082,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.106865,
+   "name": "Boston University Central",
+   "stop_id": "place-bucen"
+  },
+  {
+   "lat": 42.349735,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.103889,
+   "name": "Boston University East",
+   "stop_id": "place-buest"
+  },
+  {
+   "lat": 42.272429,
+   "lines": [
+    "mattapan"
+   ],
+   "lon": -71.062519,
+   "name": "Butler",
+   "stop_id": "place-butlr"
+  },
+  {
+   "lat": 42.332608,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.116857,
+   "name": "Brookline Village",
+   "stop_id": "place-bvmnl"
+  },
+  {
+   "lat": 42.267563,
+   "lines": [
+    "mattapan"
+   ],
+   "lon": -71.087338,
+   "name": "Capen Street",
+   "stop_id": "place-capst"
+  },
+  {
+   "lat": 42.373622,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.069533,
+   "name": "Community College",
+   "stop_id": "place-ccmnl"
+  },
+  {
+   "lat": 42.279629,
+   "lines": [
+    "mattapan"
+   ],
+   "lon": -71.060394,
+   "name": "Cedar Grove",
+   "stop_id": "place-cedgr"
+  },
+  {
+   "lat": 42.270027,
+   "lines": [
+    "mattapan"
+   ],
+   "lon": -71.073444,
+   "name": "Central Avenue",
+   "stop_id": "place-cenav"
+  },
+  {
+   "lat": 42.326753,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.164699,
+   "name": "Chestnut Hill",
+   "stop_id": "place-chhil"
+  },
+  {
+   "lat": 42.338169,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.15316,
+   "name": "Chestnut Hill Avenue",
+   "stop_id": "place-chill"
+  },
+  {
+   "lat": 42.361166,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.070628,
+   "name": "Charles/MGH",
+   "stop_id": "place-chmnl"
+  },
+  {
+   "lat": 42.352547,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.062752,
+   "name": "Chinatown",
+   "stop_id": "place-chncl"
+  },
+  {
+   "lat": 42.340805,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.150711,
+   "name": "Chiswick Road",
+   "stop_id": "place-chswk"
+  },
+  {
+   "lat": 42.336142,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.149326,
+   "name": "Cleveland Circle",
+   "stop_id": "place-clmnl"
+  },
+  {
+   "lat": 42.365486,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.103802,
+   "name": "Central",
+   "stop_id": "place-cntsq"
+  },
+  {
+   "lat": 42.349974,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.077447,
+   "name": "Copley",
+   "stop_id": "place-coecl"
+  },
+  {
+   "lat": 42.342116,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.121263,
+   "name": "Coolidge Corner",
+   "stop_id": "place-cool"
+  },
+  {
+   "lat": 42.39674,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.121815,
+   "name": "Davis",
+   "stop_id": "place-davis"
+  },
+  {
+   "lat": 42.337656,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.142156,
+   "name": "Dean Road",
+   "stop_id": "place-denrd"
+  },
+  {
+   "lat": 42.355518,
+   "lines": [
+    "orange",
+    "red"
+   ],
+   "lon": -71.060225,
+   "name": "Downtown Crossing",
+   "stop_id": "place-dwnxg"
+  },
+  {
+   "lat": 42.319045,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.216684,
+   "name": "Eliot",
+   "stop_id": "place-eliot"
+  },
+  {
+   "lat": 42.337104,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.144852,
+   "name": "Englewood Avenue",
+   "stop_id": "place-engav"
+  },
+  {
+   "lat": 42.379467,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.086625,
+   "name": "East Somerville",
+   "stop_id": "place-esomr"
+  },
+  {
+   "lat": 42.339725,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.131073,
+   "name": "Fairbanks Street",
+   "stop_id": "place-fbkst"
+  },
+  {
+   "lat": 42.333706,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.105728,
+   "name": "Fenwood Road",
+   "stop_id": "place-fenwd"
+  },
+  {
+   "lat": 42.345403,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.104213,
+   "name": "Fenway",
+   "stop_id": "place-fenwy"
+  },
+  {
+   "lat": 42.300093,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.061667,
+   "name": "Fields Corner",
+   "stop_id": "place-fldcr"
+  },
+  {
+   "lat": 42.300713,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.113943,
+   "name": "Forest Hills",
+   "stop_id": "place-forhl"
+  },
+  {
+   "lat": 42.387928,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.096766,
+   "name": "Gilman Square",
+   "stop_id": "place-gilmn"
+  },
+  {
+   "lat": 42.359705,
+   "lines": [
+    "blue",
+    "green"
+   ],
+   "lon": -71.059215,
+   "name": "Government Center",
+   "stop_id": "place-gover"
+  },
+  {
+   "lat": 42.348545,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.134949,
+   "name": "Griggs Street",
+   "stop_id": "place-grigg"
+  },
+  {
+   "lat": 42.310525,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.107414,
+   "name": "Green Street",
+   "stop_id": "place-grnst"
+  },
+  {
+   "lat": 42.363021,
+   "lines": [
+    "green",
+    "orange"
+   ],
+   "lon": -71.05829,
+   "name": "Haymarket",
+   "stop_id": "place-haecl"
+  },
+  {
+   "lat": 42.373362,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.118956,
+   "name": "Harvard",
+   "stop_id": "place-harsq"
+  },
+  {
+   "lat": 42.350243,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.131355,
+   "name": "Harvard Avenue",
+   "stop_id": "place-harvd"
+  },
+  {
+   "lat": 42.328316,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.110252,
+   "name": "Heath Street",
+   "stop_id": "place-hsmnl"
+  },
+  {
+   "lat": 42.344906,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.111145,
+   "name": "Hawes Street",
+   "stop_id": "place-hwsst"
+  },
+  {
+   "lat": 42.347888,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.087903,
+   "name": "Hynes Convention Center",
+   "stop_id": "place-hymnl"
+  },
+  {
+   "lat": 42.323132,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.099592,
+   "name": "Jackson Square",
+   "stop_id": "place-jaksn"
+  },
+  {
+   "lat": 42.320685,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.052391,
+   "name": "JFK/UMass",
+   "stop_id": "place-jfk"
+  },
+  {
+   "lat": 42.348949,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.095169,
+   "name": "Kenmore",
+   "stop_id": "place-kencl"
+  },
+  {
+   "lat": 42.3624908,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.0861765,
+   "name": "Kendall/MIT",
+   "stop_id": "place-knncl"
+  },
+  {
+   "lat": 42.344074,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.114197,
+   "name": "Kent Street",
+   "stop_id": "place-kntst"
+  },
+  {
+   "lat": 42.340081,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.166769,
+   "name": "Boston College",
+   "stop_id": "place-lake"
+  },
+  {
+   "lat": 42.371572,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.076584,
+   "name": "Lechmere",
+   "stop_id": "place-lech"
+  },
+  {
+   "lat": 42.33596,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.100052,
+   "name": "Longwood Medical Area",
+   "stop_id": "place-lngmd"
+  },
+  {
+   "lat": 42.341702,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.109956,
+   "name": "Longwood",
+   "stop_id": "place-longw"
+  },
+  {
+   "lat": 42.341512,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.083423,
+   "name": "Massachusetts Avenue",
+   "stop_id": "place-masta"
+  },
+  {
+   "lat": 42.26762,
+   "lines": [
+    "mattapan"
+   ],
+   "lon": -71.092486,
+   "name": "Mattapan",
+   "stop_id": "place-matt"
+  },
+  {
+   "lat": 42.407975,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.117044,
+   "name": "Medford/Tufts",
+   "stop_id": "place-mdftf"
+  },
+  {
+   "lat": 42.337711,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.095512,
+   "name": "Museum of Fine Arts",
+   "stop_id": "place-mfa"
+  },
+  {
+   "lat": 42.393682,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.1063879,
+   "name": "Magoun Square",
+   "stop_id": "place-mgngl"
+  },
+  {
+   "lat": 42.270349,
+   "lines": [
+    "mattapan"
+   ],
+   "lon": -71.067266,
+   "name": "Milton",
+   "stop_id": "place-miltt"
+  },
+  {
+   "lat": 42.333195,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.109756,
+   "name": "Mission Park",
+   "stop_id": "place-mispk"
+  },
+  {
+   "lat": 42.426632,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.07411,
+   "name": "Malden Center",
+   "stop_id": "place-mlmnl"
+  },
+  {
+   "lat": 42.3691186,
+   "lines": [
+    "blue"
+   ],
+   "lon": -71.0395296,
+   "name": "Maverick",
+   "stop_id": "place-mvbcl"
+  },
+  {
+   "lat": 42.322381,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.205509,
+   "name": "Newton Highlands",
+   "stop_id": "place-newtn"
+  },
+  {
+   "lat": 42.329443,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.192414,
+   "name": "Newton Centre",
+   "stop_id": "place-newto"
+  },
+  {
+   "lat": 42.365577,
+   "lines": [
+    "green",
+    "orange"
+   ],
+   "lon": -71.06129,
+   "name": "North Station",
+   "stop_id": "place-north"
+  },
+  {
+   "lat": 42.275275,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.029583,
+   "name": "North Quincy",
+   "stop_id": "place-nqncy"
+  },
+  {
+   "lat": 42.340401,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.088806,
+   "name": "Northeastern University",
+   "stop_id": "place-nuniv"
+  },
+  {
+   "lat": 42.43668,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.071097,
+   "name": "Oak Grove",
+   "stop_id": "place-ogmnl"
+  },
+  {
+   "lat": 42.386867,
+   "lines": [
+    "blue"
+   ],
+   "lon": -71.004736,
+   "name": "Orient Heights",
+   "stop_id": "place-orhte"
+  },
+  {
+   "lat": 42.3563946,
+   "lines": [
+    "green",
+    "red"
+   ],
+   "lon": -71.0624242,
+   "name": "Park Street",
+   "stop_id": "place-pktrm"
+  },
+  {
+   "lat": 42.3884,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.119149,
+   "name": "Porter",
+   "stop_id": "place-portr"
+  },
+  {
+   "lat": 42.34557,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.081696,
+   "name": "Prudential",
+   "stop_id": "place-prmnl"
+  },
+  {
+   "lat": 42.233391,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.007153,
+   "name": "Quincy Adams",
+   "stop_id": "place-qamnl"
+  },
+  {
+   "lat": 42.251809,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.005409,
+   "name": "Quincy Center",
+   "stop_id": "place-qnctr"
+  },
+  {
+   "lat": 42.4078425,
+   "lines": [
+    "blue"
+   ],
+   "lon": -70.9925332,
+   "name": "Revere Beach",
+   "stop_id": "place-rbmnl"
+  },
+  {
+   "lat": 42.331397,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.095451,
+   "name": "Roxbury Crossing",
+   "stop_id": "place-rcmnl"
+  },
+  {
+   "lat": 42.337352,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.252685,
+   "name": "Riverside",
+   "stop_id": "place-river"
+  },
+  {
+   "lat": 42.335088,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.148758,
+   "name": "Reservoir",
+   "stop_id": "place-rsmnl"
+  },
+  {
+   "lat": 42.336377,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.088961,
+   "name": "Ruggles",
+   "stop_id": "place-rugg"
+  },
+  {
+   "lat": 42.331684,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.111931,
+   "name": "Riverway",
+   "stop_id": "place-rvrwy"
+  },
+  {
+   "lat": 42.317062,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.104248,
+   "name": "Stony Brook",
+   "stop_id": "place-sbmnl"
+  },
+  {
+   "lat": 42.3905007,
+   "lines": [
+    "blue"
+   ],
+   "lon": -70.9971226,
+   "name": "Suffolk Downs",
+   "stop_id": "place-sdmnl"
+  },
+  {
+   "lat": 42.31129,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.053331,
+   "name": "Savin Hill",
+   "stop_id": "place-shmnl"
+  },
+  {
+   "lat": 42.345974,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.107353,
+   "name": "Saint Mary's Street",
+   "stop_id": "place-smary"
+  },
+  {
+   "lat": 42.2931258,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.065738,
+   "name": "Shawmut",
+   "stop_id": "place-smmnl"
+  },
+  {
+   "lat": 42.3396,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.157661,
+   "name": "South Street",
+   "stop_id": "place-sougr"
+  },
+  {
+   "lat": 42.366664,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.067666,
+   "name": "Science Park/West End",
+   "stop_id": "place-spmnl"
+  },
+  {
+   "lat": 42.352271,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.055242,
+   "name": "South Station",
+   "stop_id": "place-sstat"
+  },
+  {
+   "lat": 42.358978,
+   "lines": [
+    "blue",
+    "orange"
+   ],
+   "lon": -71.057598,
+   "name": "State",
+   "stop_id": "place-state"
+  },
+  {
+   "lat": 42.341614,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.146202,
+   "name": "Sutherland Road",
+   "stop_id": "place-sthld"
+  },
+  {
+   "lat": 42.343327,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.116997,
+   "name": "Saint Paul Street",
+   "stop_id": "place-stpul"
+  },
+  {
+   "lat": 42.383975,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.076994,
+   "name": "Sullivan Square",
+   "stop_id": "place-sull"
+  },
+  {
+   "lat": 42.34111,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.12561,
+   "name": "Summit Avenue",
+   "stop_id": "place-sumav"
+  },
+  {
+   "lat": 42.342687,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.085056,
+   "name": "Symphony",
+   "stop_id": "place-symcl"
+  },
+  {
+   "lat": 42.338459,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.138702,
+   "name": "Tappan Street",
+   "stop_id": "place-tapst"
+  },
+  {
+   "lat": 42.349662,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.063917,
+   "name": "Tufts Medical Center",
+   "stop_id": "place-tumnl"
+  },
+  {
+   "lat": 42.377359,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.094761,
+   "name": "Union Square",
+   "stop_id": "place-unsqu"
+  },
+  {
+   "lat": 42.268347,
+   "lines": [
+    "mattapan"
+   ],
+   "lon": -71.081343,
+   "name": "Valley Road",
+   "stop_id": "place-valrd"
+  },
+  {
+   "lat": 42.325845,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.230609,
+   "name": "Waban",
+   "stop_id": "place-waban"
+  },
+  {
+   "lat": 42.343864,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.142853,
+   "name": "Washington Street",
+   "stop_id": "place-wascm"
+  },
+  {
+   "lat": 42.40237,
+   "lines": [
+    "orange"
+   ],
+   "lon": -71.077082,
+   "name": "Wellington",
+   "stop_id": "place-welln"
+  },
+  {
+   "lat": 42.3796403,
+   "lines": [
+    "blue"
+   ],
+   "lon": -71.0228654,
+   "name": "Wood Island",
+   "stop_id": "place-wimnl"
+  },
+  {
+   "lat": 42.2665139,
+   "lines": [
+    "red"
+   ],
+   "lon": -71.0203369,
+   "name": "Wollaston",
+   "stop_id": "place-wlsta"
+  },
+  {
+   "lat": 42.41342,
+   "lines": [
+    "blue"
+   ],
+   "lon": -70.991648,
+   "name": "Wonderland",
+   "stop_id": "place-wondl"
+  },
+  {
+   "lat": 42.332902,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.243362,
+   "name": "Woodland",
+   "stop_id": "place-woodl"
+  },
+  {
+   "lat": 42.348343,
+   "lines": [
+    "green"
+   ],
+   "lon": -71.140457,
+   "name": "Warren Street",
+   "stop_id": "place-wrnst"
+  }
+ ]
+}

@@ -73,6 +73,7 @@ if sys.platform == "win32":
 async def conn(test_db_url):
     c = await psycopg.AsyncConnection.connect(test_db_url, autocommit=True)
     await c.execute("truncate car_observations")
+    await c.execute("truncate cars")  # stations is migration-seeded: never truncated
     try:
         yield c
     finally:

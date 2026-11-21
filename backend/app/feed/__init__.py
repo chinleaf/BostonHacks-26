@@ -1,7 +1,8 @@
 """Feed interface (frozen in CLAUDE.md): get_feed(), get_stations(), async start(app),
 async stop(app).
 
-A2: get_feed() is the real LiveFeed. The station index is still B1's stub (A4 replaces it).
+A2: get_feed() is the real LiveFeed. A4: get_stations() is the real StationIndexImpl, loaded
+lazily from stations.json on first call (no file I/O at import; a bad file raises).
 """
 
 from __future__ import annotations
@@ -11,29 +12,19 @@ import contextlib
 import logging
 
 from app.core.config import get_settings
-from app.core.types import FeedReader, Station, StationIndex
+from app.core.types import FeedReader, StationIndex
 from app.feed import run
 from app.feed.reader import LiveFeed, utc_now
 from app.feed.snapshot import Snapshot
+from app.feed.stations import StationIndexImpl
 from app.feed.stream import API_VERSION, VEHICLES_URL
 
 log = logging.getLogger("app.feed")
 
 
-class EmptyStationIndex:
-    def nearest(self, lat: float, lon: float) -> Station | None:
-        return None
-
-    def neighbors(self, parent_stop_id: str, hops: int = 1) -> set[str]:
-        return {parent_stop_id}
-
-    def parent_of(self, stop_id: str) -> str | None:
-        return None
-
-
 _feed: LiveFeed = LiveFeed(snapshot=None, conninfo=None)  # no I/O at import
 _task: asyncio.Task | None = None
-_stations: StationIndex = EmptyStationIndex()
+_stations: StationIndex | None = None  # built on first get_stations()
 
 
 def get_feed() -> FeedReader:
@@ -41,6 +32,9 @@ def get_feed() -> FeedReader:
 
 
 def get_stations() -> StationIndex:
+    global _stations
+    if _stations is None:
+        _stations = StationIndexImpl.from_json()
     return _stations
 
 

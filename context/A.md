@@ -185,3 +185,85 @@ B2 `/auth/apple`, `/auth/dev`).
 - Host logger still running with fresh rows (A1 6b).
 
 Up Next: A4 — station index.
+
+## A4 — station index and cars (2026-11-21, ~17:15 ET)
+
+Commit: `A4: station index from V3 route patterns and cars upsert/backfill` (hash in `git log`).
+
+### What landed
+- `app/feed/stations.py`: `ROUTE_LINES` / `line_for_route` (the one route→line mapping),
+  `haversine_m`, `edges_from_sequences`, `StationIndexImpl`, the seed generator, and
+  `python -m app.feed.stations fetch`.
+- `app/feed/stations.json` (committed data) and `migrations/101_stations_seed.sql` (generated from it).
+- `app/feed/__init__.py`: `get_stations()` loads `StationIndexImpl.from_json()` lazily on first call
+  and caches it. No file I/O at import. A missing or bad file raises, with no empty fallback.
+  `EmptyStationIndex` is gone.
+- `app/feed/writer.py`: `write_rows` also inserts `cars` (label, line, series=label[:2],
+  first_seen=earliest ts in the batch) for labels with a mapped route, `on conflict do nothing`,
+  in the same transaction as the observations insert. It returns the observation count as before.
+  Unmapped or null routes are still observed, just not carded.
+- `app/feed/backfill_cars.py`: idempotent. `first_seen` only ever moves earlier. Prints
+  `inserted / first_seen_moved / skipped_no_line / multi_line_labels`.
+- Neither the writer nor the backfill ever writes `tier`, `tier_provisional` or
+  `tier_computed_at` (A5 owns them).
+
+### StationIndex behaviour B relies on
+- `parent_of`: platform → parent; a parent → itself; unknown or empty → `None`. Exact string match.
+- `nearest`: parent stations only, haversine, **no distance cap** (B applies its own radius),
+  ties → lower `stop_id`.
+- `neighbors(id, hops)`: BFS over every line's edges (a transfer station reaches both lines),
+  always includes `id`; an unknown id → `{id}`.
+
+### Adjacency: route patterns (no fallback needed)
+- Edges join consecutive parents of each `typicality == 1` route pattern's representative trip
+  (`/trips/<id>?include=stops`). Short-turns (typicality 3–5) and shuttles are excluded.
+  Never the direction-0 stop list, which falsely chains Ashmont–North Quincy.
+- All 5 branch points (JFK, Ashmont, Kenmore, Copley, Lechmere) match the map exactly, and
+  Ashmont↔North Quincy are not within 2 hops of each other.
+- Children are kept when `location_type 0` and `vehicle_type in (0, 1)`. The terminal tracks
+  (`Alewife-01/02`, `Braintree-01/02`, ...) have `vehicle_type 1`, so no `None` exception was needed.
+- A platform's lines come from the typical trips that list it. 12 platforms are listed by no
+  typical trip: for those, the route queries' lines are narrowed to the platform's vehicle_type
+  (light rail → green/mattapan, heavy rail → red/orange/blue), so Park Street's green drop-off
+  platform isn't tagged red. No platform ends up with more than one line.
+
+### Station counts per parent station (JSON = dev DB after migrate; matches the map)
+| line | stations |
+|---|---|
+| blue | 12 |
+| green | 70 |
+| mattapan | 8 |
+| orange | 20 |
+| red | 22 |
+
+125 distinct parents. Two lines: Park Street, Downtown Crossing, State, Government Center,
+Haymarket, North Station, and Ashmont (red + mattapan).
+
+### stations.json and the seed
+- `fetched_at 2026-11-21T22:08:52+00:00`, `MBTA-Version 2026-11-06`: 125 stations, 277
+  platforms, 127 edges, 409 seed rows. Two fetches differ only in `fetched_at`.
+- `fetch` refuses to overwrite `101_stations_seed.sql` once `schema_migrations` lists it.
+  **Any data change from now on needs a new `1xx` migration.**
+
+### Live (local dev DB)
+- `parent_of` resolves all 261 distinct observed stop ids, 0 unresolved.
+- Backfill: inserted=275, 0 orphans, cars=275=distinct labels. Per line: blue 42, green 99
+  (=23+19+33+24, so no car on two branches), mattapan 2, orange 54, red 78. Second run inserted=0.
+- Writer-created car: deleted `1465`, ran the logger 2 min, and the writer recreated it with
+  `first_seen` 22:09:34Z (its true first ts is 19:49:06Z). The backfill then reported
+  first_seen_moved=1 → 19:49:06Z.
+
+### Tests
+13 new (8 stations, 5 cars), all red-proofed. `make test-A`: only the 2 known B2 `/auth` failures.
+
+### Deferred checks
+- **Host DB:** `make migrate` applies `101`, the backfill runs, the orphan query returns 0, and the
+  host logger restarts on the new `writer.py` (A1 6b still open).
+- **M1:** B's `/catch` gets a non-null `station_id`/`station_name` for an accepted catch, and
+  `UNKNOWN_CAR` disappears for observed cars.
+- **M1:** B6's fixture tests pass with the real `get_stations()`.
+- Carried forward: the embedded consumer and `LiveFeed` answering `/catch` at M1 (A2), B6's
+  single-writer handoff (A2), `/health` snapshot age (A6), B6's fixture invariants and the
+  A7 replay clock (A3), and the host logger with fresh rows (A1 6b).
+
+Up Next: A5 — rarity job.
