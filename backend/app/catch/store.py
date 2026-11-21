@@ -2,6 +2,10 @@
 
 One clock: every timestamp written here is the `now` the router read from get_feed().now().
 SQL now() is never used in this module (invariant 1; replay mode depends on it).
+
+Tier frozen at catch time (invariant 5): an accepted catch copies cars.tier into
+catches.tier_at_catch when it is inserted, and both its coins and its response read that
+copy, never the current cars row. Nothing here ever UPDATEs catches or coin_ledger.
 """
 
 from __future__ import annotations
@@ -13,9 +17,7 @@ from uuid import UUID
 import psycopg
 from psycopg.rows import dict_row
 
-from app.core.types import CatchRequest, PriorCatch, Verdict
-
-BASE = 10  # B5: replace with COINS[tier]
+from app.core.types import COINS, CatchRequest, PriorCatch, Tier, Verdict
 
 # Copied once from contract/examples/catch_rejected_FEED_STALE.json; a test byte-compares it.
 FEED_STALE_MESSAGE = "MBTA data is delayed. Try again in a moment."
@@ -107,7 +109,10 @@ async def insert_catch(
         ) values (
           %(user_id)s, %(car_label)s, %(key)s, %(lat)s, %(lon)s, %(accuracy_m)s, %(fix_ts)s,
           %(server_ts)s, %(is_simulated)s, %(verdict)s, %(reason)s, %(vehicle_id)s,
-          %(trip_id)s, %(station_id)s, %(min_distance_m)s, null, %(is_discovery)s
+          %(trip_id)s, %(station_id)s, %(min_distance_m)s,
+          -- tier frozen at catch time; NULL for rejects and for unranked cars
+          case when %(accepted)s then (select tier from cars where label = %(car_label)s) end,
+          %(is_discovery)s
         )
         on conflict (idempotency_key) do nothing
         returning id
@@ -122,6 +127,7 @@ async def insert_catch(
             "fix_ts": req.fix_ts,
             "server_ts": now,
             "is_simulated": req.is_simulated,
+            "accepted": verdict.accepted,
             "verdict": "accepted" if verdict.accepted else "rejected",
             "reason": verdict.reason.value if verdict.reason else None,
             "vehicle_id": verdict.vehicle_id,
@@ -134,13 +140,23 @@ async def insert_catch(
     return None if row is None else row["id"]
 
 
+def coins_for(tier: str | None) -> int:
+    """Base coins for a tier; an unranked car (tier NULL) pays Common."""
+    return COINS[Tier(tier)] if tier is not None else COINS[Tier.COMMON]
+
+
 async def insert_ledger(
     conn: psycopg.AsyncConnection, user_id: int, catch_id: int, is_discovery: bool, now: datetime
 ) -> None:
-    """Accepted catches only: base, plus 2x base on a discovery (3x total)."""
-    rows = [(user_id, catch_id, "catch", BASE, now)]
+    """Accepted catches only: base, plus 2x base on a discovery (3x total).
+
+    base = COINS of the catch's frozen tier_at_catch; an unranked car pays Common.
+    """
+    row = await _one(conn, "select tier_at_catch from catches where id = %s", (catch_id,))
+    base = coins_for(row["tier_at_catch"])
+    rows = [(user_id, catch_id, "catch", base, now)]
     if is_discovery:
-        rows.append((user_id, catch_id, "discovery", 2 * BASE, now))
+        rows.append((user_id, catch_id, "discovery", 2 * base, now))
     async with conn.cursor() as cur:
         await cur.executemany(
             "insert into coin_ledger (user_id, catch_id, source, delta, ts)"
@@ -163,12 +179,12 @@ async def build_response(conn: psycopg.AsyncConnection, row: Row, replay: bool) 
     line = tier = tier_provisional = station_id = station_name = None
     coins = 0
     if accepted:
+        tier = row["tier_at_catch"]  # frozen at catch time, never the current cars.tier
         car = await _one(
-            conn, "select line, tier, tier_provisional from cars where label = %s",
-            (row["car_label"],),
+            conn, "select line, tier_provisional from cars where label = %s", (row["car_label"],)
         )
         if car is not None:
-            line, tier, tier_provisional = car["line"], car["tier"], car["tier_provisional"]
+            line, tier_provisional = car["line"], car["tier_provisional"]
         total = await _one(
             conn,
             "select coalesce(sum(delta), 0)::int as total from coin_ledger where catch_id = %s",

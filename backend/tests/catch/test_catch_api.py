@@ -11,12 +11,15 @@ import httpx
 
 from app.auth.router import CONTRACT_DIR
 from app.core import db as core_db
+from app.core.types import COINS, Tier
 from app.main import app
 from tests.auth.conftest import _loop_factory
 from tests.catch.conftest import auth, payload
 from tests.catch.fakes import NOW, obs
 
 EXAMPLES = CONTRACT_DIR / "examples"
+RARE = COINS[Tier.RARE]  # conftest seeds 1704 and 1705 as rare (B5: coins by tier)
+RARE_LEDGER = [("catch", RARE), ("discovery", 2 * RARE)]
 ACCEPTED_KEYS = list(json.loads((EXAMPLES / "catch_accepted.json").read_text(encoding="utf-8")))
 TOO_FAR_KEYS = list(
     json.loads((EXAMPLES / "catch_rejected_TOO_FAR.json").read_text(encoding="utf-8"))
@@ -41,7 +44,7 @@ def test_idempotent_replay_returns_identical_body_and_writes_nothing(client, db)
     assert first.json()["verdict"] == "accepted"
     assert list(first.json()) == ACCEPTED_KEYS
     assert db.count("catches") == 1
-    assert ledger(db) == [("catch", 10), ("discovery", 20)]
+    assert ledger(db) == RARE_LEDGER
 
 
 # 2 ---------------------------------------------------------------------------------------
@@ -65,10 +68,10 @@ def test_reject_is_stored_and_unpaid(client, db):
 def test_first_catch_is_a_discovery(client, db):
     body = post(client, db.token, payload()).json()
     assert body["verdict"] == "accepted"
-    assert (body["coins_awarded"], body["is_discovery"]) == (30, True)
+    assert (body["coins_awarded"], body["is_discovery"]) == (3 * RARE, True)
     assert (body["line"], body["tier"], body["tier_provisional"]) == ("red", "rare", True)
     assert (body["station_id"], body["station_name"]) == ("S0", "Station 0")
-    assert ledger(db) == [("catch", 10), ("discovery", 20)]
+    assert ledger(db) == RARE_LEDGER
 
 
 # 4 ---------------------------------------------------------------------------------------
@@ -80,7 +83,7 @@ def test_second_catch_of_same_car_is_not_a_discovery(client, db, feed):
     before = db.count("coin_ledger")
     body = post(client, db.token, payload(t_min=24)).json()
     assert body["verdict"] == "accepted", body
-    assert (body["is_discovery"], body["coins_awarded"]) == (False, 10)
+    assert (body["is_discovery"], body["coins_awarded"]) == (False, RARE)
     assert db.count("coin_ledger") == before + 1
 
 
@@ -104,7 +107,7 @@ def test_concurrent_same_key_stores_once(db, overrides):
     assert a.status_code == b.status_code == 200
     assert a.content == b.content
     assert db.count("catches") == 1
-    assert ledger(db) == [("catch", 10), ("discovery", 20)]
+    assert ledger(db) == RARE_LEDGER
 
 
 # 6 ---------------------------------------------------------------------------------------

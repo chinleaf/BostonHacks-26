@@ -94,3 +94,13 @@ Up Next: B4
 - Deferred: the accepted path against the real feed (M1).
 
 Up Next: B5 coins by tier
+
+### 2026-11-21 (hour ~6): B5 coins by tier with tier frozen at catch time
+
+- Landed on `wl/b-catch` (after the human merged `origin/main`, bringing in B1d and B1e): `insert_catch` copies `cars.tier` into `catches.tier_at_catch` in the same insert, inside the per-user-locked transaction (NULL for rejects and for unranked cars). `insert_ledger` pays `COINS[tier_at_catch]` (unranked pays Common), plus a `discovery` row of 2× on a first catch. `build_response` reads `tier` from `tier_at_catch`, never the current `cars` row, so a retry after a re-rank is byte-identical. `BASE = 10` is gone. No code path UPDATEs `catches` or `coin_ledger`.
+- B4's API tests now expect rare values (`COINS[Tier.RARE]`), because their seeded cars are rare.
+- DB setup unchanged from B4 (Windows clone, Docker Desktop, `127.0.0.1`).
+- Live: one Rare discovery for `btest1` in the dev DB → `tier_at_catch` rare, `sum(delta)` 120 (`catch` 40 + `discovery` 80); cleaned up afterwards.
+- Deferred: accepted path through LiveFeed (M1), real Apple token (M1), FEED_STALE from a real stall (A6, then M1), B6 fixture invariants, `make test-C`.
+
+Up Next: M1 merge (B is merge captain), then B6
