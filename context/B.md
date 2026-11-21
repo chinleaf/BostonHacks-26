@@ -19,3 +19,35 @@ Up Next: B2 sign-in endpoints
 - Deferred checks unchanged from B1.
 
 Up Next: B2 (needs WSL2 or a containerized API; see Concerns)
+
+### 2026-11-21 ~14:05 ET (hour ~2:00): B2 sign-in endpoints
+
+- Commit: `0671b64 B2: sign-in endpoints` on `wl/b-catch` (branched from `cf478ff`). Not pushed.
+- Landed: `app/auth/apple.py` checks the identity token against Apple's JWKS. It accepts RS256 only and requires `iss` = `https://appleid.apple.com`, `aud` = `APPLE_BUNDLE_ID`, `exp` and `sub`. Keys are cached for 1 h, and an unknown `kid` triggers at most one refetch per 60 s.
+- `app/auth/router.py`: `/auth/apple` upserts the user by `auth_sub` = `apple:<sub>`, with default handle `rider_<sha256(sub)[:10]>`. `/auth/dev` upserts `dev:<handle>` and returns 404 `error_not_found.json` unless `DEV_AUTH=1`, checked before body validation. `serve_example` and `CONTRACT_DIR` stay in `auth/router.py` because the stub routers import them.
+- Tests: `tests/auth` has 30 tests, all passing, with a migrated `TEST_DATABASE_URL` and a fake JWKS signed by a locally generated RSA key. Red-proofs: removing each check made its test go red, covering aud, exp, signature, HS256, the DEV_AUTH gate, the upsert and the JWKS cache.
+- `tests/core`: 82 passed, 3 failed. Two failures are expected: `test_stub_serves_example_byte_for_byte[/auth/apple]` and `[/auth/dev]` still assert the B1 stub bytes, and the merge captain must drop them on `main`. The third was already on `main`: `test_every_tracked_path_has_exactly_one_owner` fails on the unowned `context/B (1).md` (from `cf478ff`).
+- Live, on the dev DB: users went 0 → 1. `/auth/dev` → 200; the token on `GET /me` → 200; no token → 401; signing in again → still 1 row; a garbage Apple token → 401. With `DEV_AUTH` unset, `/auth/dev` → 404 and no row. The real Apple JWKS fetched 3 keys, and all parse as RS256.
+- Deviation: if Apple is unreachable, `/auth/apple` returns 503 `APPLE_UNAVAILABLE` in the error shape. That code is not in `contract/api.md` yet.
+- Windows notes: use `127.0.0.1`, not `localhost`, in DB URLs, because `localhost` costs about 2.5 s per connection. psycopg async needs a SelectorEventLoop: the tests pass `loop_factory` to TestClient, but `make run-api` still uses uvicorn's Proactor loop on Windows.
+- Deferred checks: a real Apple identity token from C2 (M1); everything else unchanged from B1.
+
+Up Next: B3 `verify()` as a pure function
+
+## Local dev environment (shared Docker DB): read before running tests
+
+Each machine runs its own dev-only TimescaleDB (`docker compose`, service `db`). Nothing is shared between teammates. Known hazards, worst first:
+
+1. **The database is reachable from the LAN.** `docker-compose.yml` publishes `"5432:5432"` on every interface, and the `tdex`/`tdex` login is committed, so anyone on the venue Wi-Fi can connect. The fix is `"127.0.0.1:5432:5432"`. The compose file is frozen, so the merge captain must change it on `main`. Until then, stop the container (`docker compose stop db`) when you aren't testing.
+2. **Tests on one checkout collide.** B's tests (`tests/auth`) and D's tests (`tests/read`) both truncate `users`, `catches` and `coin_ledger`. If two agents run them against the same `tdex_test` at once, they wipe each other's rows mid-run and fail at random. Give each workload its own test DB, e.g. `TEST_DATABASE_URL=postgresql://tdex:tdex@127.0.0.1:5432/tdex_test_b` (B's conftest creates the database if it is missing).
+3. **The schema drifts across branches.** The volume persists, and `schema_migrations` remembers files applied on other branches (`migrate.py` warns "recorded but missing on disk"). Run `make db-reset && make migrate` after switching branches, and always at M1/M2.
+4. **Port 5432 may be taken.** A natively installed Postgres on 5432 makes `db-up` fail, or your app connects to the wrong server. Stop the native service, or remap the port locally without committing the change.
+5. **The compose project is named after the folder.** Container and volume names derive from the folder name (`bostonhacks-26`), so two checkouts with the same folder name share one database.
+6. **Windows specifics:**
+   - Start Docker Desktop before `make db-up`.
+   - Use `127.0.0.1`, not `localhost`, in `DATABASE_URL` and `TEST_DATABASE_URL` (`localhost` adds about 2.5 s per connection, so test runs look hung).
+   - psycopg async can't run on the Proactor event loop. Tests pass a SelectorEventLoop `loop_factory` to TestClient, but `make run-api` doesn't, so use WSL2 or a SelectorEventLoop launcher for live API checks.
+7. **The local DB is not production.** Local data differs from person to person, and tests seed their own. Never point the `tdex`/`tdex` credentials at production. The production host and its secrets are human decisions.
+8. **Docker Desktop is heavy.** WSL2 can use several GB of RAM. `docker compose stop db` frees it and keeps the data; `docker compose down -v` (= `make db-reset`) deletes it.
+
+Handoff: `README.md` is owned by D. D's agent 3 should copy this section into the README's local-setup part. B doesn't edit `README.md`.
