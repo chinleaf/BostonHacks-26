@@ -18,11 +18,23 @@ struct TDexApp: App {
             overrides[.postCatch] = .example(name)
         }
         #endif
-        // LiveTransport + Config base URL at M1 (C5)
+        let inner: any Transport
+        let baseURL: URL
+        if let raw = Config.requestedBaseURL {
+            // A base URL was asked for, so a bad one must fail loudly, never fall back to the mocks.
+            guard let live = Config.liveBaseURL(from: raw) else {
+                preconditionFailure("-baseURL must be an https URL with a host, got: \(raw)")
+            }
+            baseURL = live
+            inner = LiveTransport()
+        } else {
+            baseURL = HTTPAPIClient.mockBaseURL
+            inner = MockTransport(overrides: overrides)
+        }
         client = HTTPAPIClient(
-            baseURL: HTTPAPIClient.mockBaseURL,
+            baseURL: baseURL,
             transport: AuthorizedTransport(
-                inner: MockTransport(overrides: overrides),
+                inner: inner,
                 tokens: store,
                 onUnauthorized: { [weak auth] in await auth?.handleUnauthorized() }))
     }

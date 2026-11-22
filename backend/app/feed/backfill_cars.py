@@ -1,7 +1,7 @@
 """python -m app.feed.backfill_cars [--database-url URL]
 
 One cars row for every car label ever observed. Idempotent. first_seen only ever moves
-earlier (never later), and tier, tier_provisional and tier_computed_at are never written.
+earlier (never later), and new rows are born common and provisional (A8); an existing car's tier is never touched.
 Prints the database name only, never the URL.
 """
 
@@ -44,8 +44,9 @@ def backfill_sql() -> str:
     return f"""
     with s as ({_per_label()}),
     upserted as (
-      insert into cars (label, line, series, first_seen)
-      select car_label, line, left(car_label, 2), first_seen from s where line is not null
+      insert into cars (label, line, series, first_seen, tier, tier_provisional)
+      select car_label, line, left(car_label, 2), first_seen, 'common', true
+      from s where line is not null
       on conflict (label) do update set first_seen = least(cars.first_seen, excluded.first_seen)
         where excluded.first_seen < cars.first_seen
       returning (xmax = 0) as inserted

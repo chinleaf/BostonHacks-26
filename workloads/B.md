@@ -255,6 +255,32 @@ verify(req: CatchRequest, feed: FeedReader, stations: StationIndex,
 
 **Done when** the thresholds are set from logged rejects and every invariant test passes at the new boundaries, including the red-proofs.
 
+---
+
+## B8 — Station context on catch responses (for the T-Dex iOS design)
+
+**Goal.** Let the app tell "No T nearby" apart from "Car invalid", and show "Red Line • Park Street" on success. All three fields are optional in the contract after E1, so C ships without them, using fallback copy.
+
+**Files:** `app/catch/verify.py`, `app/catch/router.py`, `tests/catch/test_verify.py`, `tests/catch/test_catch_api.py`.
+
+**Decisions:**
+
+- **Accepted responses** include `station_id`: the parent station already on the verdict.
+- **Rejected responses** for `UNKNOWN_CAR`, `NOT_RUNNING` and `TOO_FAR` include `nearest_station_id` and `train_here`, whenever the fix is valid.
+  - `nearest_station_id` = `get_stations().nearest(fix)`.
+  - `train_here` = any train observed stopped at or incoming to that station or its neighbors (`STATION_HOPS`), within the same window `TOO_FAR` uses.
+  - Compute both even for `UNKNOWN_CAR`, which is checked before location, because the design's "No T nearby" takes precedence over the car number.
+- **Other reasons** omit the fields.
+- **Shape.** No change to verdict order or reason codes. Only the response gets richer.
+
+**Tests:**
+
+- Player at `S3` with a train stopped at `S3`, catching an unknown car → `train_here: true`, `nearest_station_id: S3`.
+- The same with no train within the window → `train_here: false`. Red-proof: ignore the time window.
+- An accepted catch includes `station_id`.
+
+**Live.** On production, curl one catch while standing (or faking the fix) at a station with a train, and one at a station without. Paste both responses.
+
 ## Deferred-check list to carry into M1
 
 - A real Sign in with Apple token, from C2.

@@ -19,6 +19,7 @@
 - Example filenames follow S0: `car_detail.json`, `leaderboard_day_coins.json`, `error.json` (401), plus `error_not_found.json`, `error_validation.json`, `catch_request.json`.
 - The Makefile picks `.venv/Scripts` on Windows and `.venv/bin` elsewhere.
 - Post-M1: C owns the stations map (C7 export, C8 /me/stations in read/stations.py, C9 map, C10 sheet). Stations and lines bundled from MBTA; IDs checked against the stations table.
+- Post-M1: app built to the T-Dex iOS design by C (C9–C14). Collection/ moved D→C. Optional fields: catch station_id / nearest_station_id / train_here (B8), leaderboard players (D8).
 
 ## Up Next
 

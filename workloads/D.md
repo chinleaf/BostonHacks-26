@@ -18,6 +18,18 @@ D never edits B's or C's files, and never writes to `catches`, `coin_ledger` or 
 
 **The trap to avoid:** D's numbers must equal what B wrote. Rejected catches never count, and coins are always a ledger sum.
 
+**After E1:** `ios/TDex/Collection/**` and `ios/TDexTests/Collection/**` belong to C, which restyles T-Dex and Leaderboard to the T-Dex iOS design (C11, C12). D's D4 and D5 work stays as their starting point. D's remaining iOS duty is reviewing C11 and C12 against the design.
+
+---
+
+## D8 — `players` on `/leaderboard` (optional, about 15 minutes)
+
+**Files:** `app/read/leaderboard.py`, `tests/read/test_leaderboard.py`.
+
+**Decisions.** Add `players`: the count of users with at least one ledger row in the window. It's optional in the contract after E1. It's computed fresh, not from the 30 s top-50 cache, or the cache can't go stale on it.
+
+**Tests.** The seed's 3 users → `players == 3`. A user with no ledger rows isn't counted. Red-proof: count all `users`.
+
 ---
 
 ## D1 — Seeds and failing tests first (hours ~1–2)

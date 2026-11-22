@@ -56,7 +56,7 @@ def run_backfill(test_db_url, capsys) -> str:
 @pytest.mark.asyncio
 async def test_writer_creates_car(conn):
     await write_rows(conn, [row("3801", "Green-B")])
-    assert await car(conn, "3801") == ("3801", "green", "38", T0, None, True, None)
+    assert await car(conn, "3801") == ("3801", "green", "38", T0, "common", True, None)
 
 
 @pytest.mark.asyncio

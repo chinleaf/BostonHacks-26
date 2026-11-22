@@ -60,7 +60,7 @@ allow = [
   "backend/app/read/stations.py",
   "backend/tests/read/test_me_stations.py",
 ]
-deny = ["ios/TDex/Collection/**", "ios/TDexTests/Collection/**"]
+# E1: Collection/ moved from D to C, so C owns all of ios/**.
 
 [branches."wl/d-collection"]
 allow = [
@@ -68,8 +68,6 @@ allow = [
   "backend/tests/read/**",
   "backend/tests/fixtures/seed/**",
   "backend/migrations/4??_*.sql",
-  "ios/TDex/Collection/**",
-  "ios/TDexTests/Collection/**",
   "README.md",
   "context/D.md",
 ]
