@@ -188,3 +188,8 @@ Up Next: a real accepted catch from the phone (see C5), then C's M2 items.
 - **Server pipeline check (not a ride):** a simulated catch for Orange car `1418` at North Station through `/catch` as the test user `b6c_probe` (`is_simulated: true`): accepted, `catches` id 11, `place-north`, tier rare (provisional), ledger `catch=40, discovery=80`. The server accepts a spoofed location; the flag is ignored (B7).
 - **Still open:** a real accepted catch from the phone on a real train (B6c done-condition 7; `context/B.md` is B's to update). The feed dropped and reconnected several times (`ReadTimeout`, `snapshot_age_s` up to ~90 s); a catch during that is `FEED_STALE` and pays nothing. That is A's code.
 - **Not committed on purpose:** the tunnel `-baseURL` in `TDex.xcscheme` and the 10 added lines in `project.pbxproj` that Xcode 27 wrote. They stay modified in the working tree; never commit them.
+
+## Dark Mode fix for T-Dex and Leaderboard (Nov 22, ~01:20 local)
+- On the iPhone (Dark Mode) the T-Dex and Leaderboard text was white on white. Both screens use hard-coded white cards and a cream background with default `.primary` text, which turns white in Dark Mode. The design is light only. `DexRootView` and `LeaderboardRootView` now set `.environment(\.colorScheme, .light)`.
+- Verified: the human confirmed on the phone that the design looks right. Full suite on iPhone 17: 182 passed, 0 failed. No automated test covers Dark Mode, and I could not capture a Dark Mode simulator screenshot (the simulator stopped at sign-in).
+- The T-Dex shows one Blue car for `damian` because production holds one accepted catch for him (car `0702`). That is the data, not a bug.

@@ -52,6 +52,8 @@ struct LeaderboardScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(background.ignoresSafeArea())
+        // The design is light only: its cards are hard-coded white, so Dark Mode turned the default text white on white.
+        .environment(\.colorScheme, .light)
         .task { model.loadIfNeeded() }
     }
 

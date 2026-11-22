@@ -36,6 +36,8 @@ struct DexScreen: View {
         .padding(.horizontal, 16).padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(background.ignoresSafeArea())
+        // The design is light only: its cards are hard-coded white, so Dark Mode turned the default text white on white.
+        .environment(\.colorScheme, .light)
         .task { await model.load() }
     }
 
