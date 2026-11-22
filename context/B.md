@@ -158,3 +158,7 @@ Up Next: B6c live run on Mohamed's Mac
   with: "on an accepted catch it is the parent station nearest the player's fix when the fix is
   within the match radius and that station serves the car's line, else the matched train's station."
 - Optional: note in contract/api.md that `station_name` is looked up at response time, not stored.
+
+### 2026-11-22 (B6c, live): real catches in production
+
+- Done-condition 7: Nov 22, two real catches from an iPhone as `damian` at Boston University Central (catches 14 and 16, cars 3624 and 3634, not simulated). Ledger `catch`=10 and `discovery`=20 each. `/me` coins 90 = ledger sum 90, including <the third accepted catch, from the query above>. `car_observations` show the car stopped at the stop within about 4 s of the fix. `SAME_TRAIN` rejected the coupled cars 3857 and 3894, and `UNKNOWN_CAR` rejected 8493; none paid. `deploy/verify.sh damian` OK.
