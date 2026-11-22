@@ -150,3 +150,11 @@ Up Next: B6c / B7
 - Proof on a throwaway prod DB: car A9 only in `car_observations`; step 6 inserted its `cars` row and tiered it, 0 observed cars without a row, 0 null `tier_computed_at`; a second run inserted 0 with identical counts. Red-proof: rarity alone left A9 with no row (25 orphan observations); the full step 6 fixed it. Cleaned up.
 
 Up Next: B6c live run on Mohamed's Mac
+
+## M2 captain tasks (frozen files, do on main at M2)
+
+- contract/api.md: replace the accepted-catch `station_id` sentence
+  ("on an accepted catch it is the parent station of the matched train, as in catch_accepted.json")
+  with: "on an accepted catch it is the parent station nearest the player's fix when the fix is
+  within the match radius and that station serves the car's line, else the matched train's station."
+- Optional: note in contract/api.md that `station_name` is looked up at response time, not stored.
