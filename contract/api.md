@@ -125,6 +125,11 @@ Added after M1 (E0) for the stations map. Auth required; a missing or invalid to
 Lists every known car on the line, sorted by series then label. Uncaught cars keep their
 tier but have `times_ridden: null`. `tier` is null until ranked.
 
+Optional (added for C11; absent until D ships it): `last_ridden_at` (string or null), the
+`server_ts` of the caller's most recent accepted catch of that car, ISO 8601 UTC with `Z` and
+no fractional seconds, as elsewhere. `null` for uncaught cars. Row order stays series then
+label. Clients must work without it. Example: `variants/dex_red_with_last_ridden.json`.
+
 ### `GET /cars/{label}` — `car_detail.json`
 
 `first_catch` is null if this user never caught the car. Unknown labels return 404
