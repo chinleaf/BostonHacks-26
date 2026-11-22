@@ -10,7 +10,6 @@ struct LeaderboardRootView: View {
 }
 
 struct LeaderboardScreen: View {
-    @Environment(AppRouter.self) private var router
     @State private var model: LeaderboardViewModel
 
     private let background = Color(red: 0.96, green: 0.95, blue: 0.93)
@@ -59,13 +58,6 @@ struct LeaderboardScreen: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Button { router.openMap() } label: {
-                Image(systemName: "chevron.left")
-                    .font(.headline)
-                    .frame(width: 36, height: 36)
-                    .background(.white, in: Circle())
-            }
-            .accessibilityLabel("Back to the map")
             VStack(alignment: .leading, spacing: 1) {
                 Text("Leaderboard").font(.system(size: 24, weight: .bold, design: .rounded))
                 Text(model.subtitle).font(.footnote).foregroundStyle(.secondary)
