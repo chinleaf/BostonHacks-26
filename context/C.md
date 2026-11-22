@@ -210,3 +210,8 @@ Up Next: a real accepted catch from the phone (see C5), then C's M2 items.
 - **Verified through the API as `damian`:** `GET /dex?line=green` returns caught cars `3624` and `3634` with `last_ridden_at` 06:02:01Z and 06:04:37Z; `line=blue` returns `0702` with `03:12:21Z`; `/me` coins 90, `cars_discovered` 3, `rank_all` 2. `car_observations` newest row 4 s old after the restart.
 - **Closed:** the open item "production predates D7". The T-Dex tiles now get "Nov 22 • 1 rides" and newest-first order.
 - **Still open:** D8's `players` is not on `main`, so the Leaderboard subtitle stays "total points"; `b6c_probe` (120 coins) outranks `damian` (90) on the board, which is why `rank_all` is 2.
+
+## Production: test account removed (Nov 22, ~01:25 local)
+- On the human's instruction, `b6c_probe` (user 6) was deleted from production in one transaction: 2 `coin_ledger` rows (`catch=40`, `discovery=80`), 3 `catches` (ids 6 and 7 `UNKNOWN_CAR`, id 11 the simulated `1418` accept), then the `users` row. The foreign keys do not cascade, so the order was ledger, catches, user. This was a delete on production data, done once, by hand; the ledger stays append-only in the code.
+- **Verified through the API:** `GET /leaderboard?window=all&metric=coins` returns one entry, `damian` 90, rank 1; `/me` coins 90, `rank_all` 1; `deploy/verify.sh damian` OK (`/me` 90 = ledger 90). `damian` kept 15 `catches` rows and 90 coins.
+- **Not done, and not ours:** D8's `players` field. Nothing in `backend/` returns it; `backend/app/read/**` is D's. The Leaderboard subtitle stays "total points" until D ships it.
