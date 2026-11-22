@@ -34,6 +34,7 @@ struct CatchSuccessModal: View {
         ZStack {
             Color.black.opacity(0.4).ignoresSafeArea()
             VStack(spacing: 12) {
+                if card.isReplay { ReplayBanner() }
                 Text("+\(card.coins)")
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
@@ -52,5 +53,16 @@ struct CatchSuccessModal: View {
             .frame(maxWidth: 320)
             .background(.background, in: RoundedRectangle(cornerRadius: 24))
         }
+    }
+}
+
+/// Persistent while a result came from a replayed feed, so a demo is never mistaken for a live catch.
+struct ReplayBanner: View {
+    var body: some View {
+        Text("Replay")
+            .font(.caption.bold())
+            .padding(.horizontal, 12).padding(.vertical, 4)
+            .background(Color.orange.opacity(0.25), in: Capsule())
+            .accessibilityLabel("Replay. This catch came from recorded data, not a live train.")
     }
 }

@@ -62,6 +62,13 @@ struct MapRootView: View {
             }
         }
         .overlay {
+            if model.map == nil {
+                Text("The map didn't load. Restart the app to try again.")
+                    .font(.footnote).padding(12)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .overlay {
             if case .accepted(let card) = catchVM.state {
                 CatchSuccessModal(card: card, newTotal: catchVM.newTotal) {
                     catchVM.clear()
@@ -76,7 +83,7 @@ struct MapRootView: View {
         switch catchVM.state {
         case .rejected(let banner): banner
         case .failed(let message, _): CatchBanner(title: "Couldn't catch that", message: message)
-        case .idle, .sending, .accepted: nil
+        case .idle, .sending, .retrying, .accepted: nil
         }
     }
 }

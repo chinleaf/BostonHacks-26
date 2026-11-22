@@ -54,7 +54,7 @@ private func readyLocation() -> LocationProvider {
 
 @MainActor
 private func typed(_ digits: String) -> CatchViewModel {
-    let vm = CatchViewModel(home: CatchHomeModel())
+    let vm = CatchViewModel(home: CatchHomeModel(), autoRetries: 0)  // these tests drive the manual Retry path
     for digit in digits { vm.press(digit) }
     return vm
 }

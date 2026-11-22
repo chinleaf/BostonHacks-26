@@ -10,6 +10,8 @@ struct ResultCardModel: Equatable {
     /// What this catch paid, straight from the response.
     let coins: Int
     let isNew: Bool
+    /// True when the server answered from a replayed feed. The success modal then shows a persistent "Replay" banner.
+    let isReplay: Bool
     /// The station's name from the bundled map, looked up by the response's `station_id`. nil means the chip shows the line only.
     let stationName: String?
 
@@ -31,6 +33,7 @@ struct ResultCardModel: Equatable {
         coinsText = "+\(result.coinsAwarded) coins"
         coins = result.coinsAwarded
         isNew = result.isDiscovery
+        isReplay = result.replay
         self.stationName = stationName
     }
 }
