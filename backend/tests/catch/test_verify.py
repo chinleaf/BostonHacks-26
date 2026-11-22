@@ -15,7 +15,7 @@ import pytest
 
 from app.catch import thresholds as T
 from app.catch.geo import haversine_m
-from app.catch.verify import verify
+from app.catch.verify import StationContext, _radius, station_context, verify
 from app.catch.verify_cli import run
 from app.core.types import ReasonCode
 from tests.catch.fakes import (
@@ -377,3 +377,51 @@ def test_thresholds_window_covers_running_and_fix_age():
     assert reach >= T.RUNNING_LOOKBACK
     assert reach >= T.FIX_MAX_AGE + T.WINDOW_BEFORE_FIX
     assert reach == timedelta(minutes=13)
+
+
+# --- B8: station_context ---------------------------------------------------------------------
+
+def _ctx(req, nearby):
+    return station_context(req, FakeStations(), nearby, NOW)
+
+
+def test_b8_train_stopped_at_players_station():
+    assert _ctx(fix("S3", -1), [obs(-2, "S3")]) == StationContext("S3", True)
+
+
+def test_b8_no_train_in_window():
+    # 10 min before the fix: outside [fix_ts - WINDOW_BEFORE_FIX, now].
+    assert _ctx(fix("S3", -1), [obs(-11, "S3")]) == StationContext("S3", False)
+
+
+def test_b8_incoming_at_neighbor_counts():
+    nearby = [obs(-2, "S4", platform=2, status="INCOMING_AT")]
+    assert _ctx(fix("S3", -1), nearby) == StationContext("S3", True)
+
+
+def test_b8_in_transit_does_not_count():
+    nearby = [obs(-2, "S3", status="IN_TRANSIT_TO")]
+    assert _ctx(fix("S3", -1), nearby) == StationContext("S3", False)
+
+
+def test_b8_off_line_fix_never_sees_train_here():
+    req = fix("S3", -1, offset_north_m=5000)
+    assert haversine_m(req.lat, req.lon, STATIONS["S3"].lat, STATIONS["S3"].lon) > _radius(req)
+    assert _ctx(req, [obs(-2, "S3")]) == StationContext("S3", False)
+
+
+@pytest.mark.parametrize("t_min", [-11, +2])
+def test_b8_invalid_fix_has_no_context(t_min):
+    assert _ctx(fix("S3", t_min), [obs(-2, "S3")]) is None
+
+
+@pytest.mark.parametrize("accuracy_m", [10.0, 300.0, 1000.0])
+def test_radius_helper_matches_verify(accuracy_m):
+    # verify()'s body is frozen by B8, so _radius() repeats its formula. Prove they agree: far
+    # from every station, verify() accepts a train just inside _radius() and rejects just outside.
+    base = point("S5", north_m=-50_000)
+    for delta, accepted in [(-1.0, True), (+1.0, False)]:
+        req = fix(base, -1, accuracy_m=accuracy_m)
+        lat, lon = point(base, north_m=_radius(req) + delta)
+        v = verify(req, FakeFeed([obs_at(-1, lat, lon)]), FakeStations(), [], True, NOW)
+        assert v.accepted is accepted, (accuracy_m, delta, v.reason)

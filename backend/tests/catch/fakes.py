@@ -130,6 +130,7 @@ def obs(
     cars: tuple[str, ...] = ("1704", "1705"),
     platform: int = 1,
     now: datetime = NOW,
+    status: str = "STOPPED_AT",
 ) -> TrainObservation:
     """An observation at a station's coordinates, reporting one of its platforms."""
     s = STATIONS[station]
@@ -139,7 +140,7 @@ def obs(
         trip_id=trip,
         route_id="Red",
         stop_id=f"{station}-p{platform}",
-        current_status="STOPPED_AT",
+        current_status=status,
         lat=s.lat,
         lon=s.lon,
         car_labels=tuple(cars),

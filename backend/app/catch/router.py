@@ -7,7 +7,7 @@ idempotency key returns the stored result and writes nothing.
 
 from __future__ import annotations
 
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -19,7 +19,7 @@ from pydantic import AwareDatetime, BaseModel, Field
 from app.auth.deps import current_user
 from app.catch import store
 from app.catch import thresholds as T
-from app.catch.verify import verify
+from app.catch.verify import CONTEXT_REASONS, StationContext, fix_is_valid, station_context, verify
 from app.core.db import get_conn
 from app.core.types import ApiError, CatchRequest, FeedReader, ReasonCode, StationIndex
 from app.feed import get_feed, get_stations
@@ -68,6 +68,22 @@ async def _stored(conn, row, user_id: int, feed: FeedReader) -> JSONResponse:
     return JSONResponse(await store.build_response(conn, row, feed.is_replay()))
 
 
+async def _station_context(
+    conn, req: CatchRequest, stations: StationIndex, now: datetime
+) -> StationContext | None:
+    """B8: nearest station and train_here, read from car_observations only when useful."""
+    if not fix_is_valid(req, now):
+        return None
+    nearby = []
+    p = stations.nearest(req.lat, req.lon)
+    if p is not None:
+        nearby = await store.fetch_nearby_observations(
+            conn, stations.neighbors(p.stop_id, T.STATION_HOPS),
+            req.fix_ts - T.WINDOW_BEFORE_FIX, now,
+        )
+    return station_context(req, stations, nearby, now)
+
+
 @router.post("/catch")
 async def post_catch(
     body: CatchBody, user_id: UserId, conn: Conn, feed: Feed, stations: Stations
@@ -91,7 +107,12 @@ async def post_catch(
         is_discovery = verdict.accepted and not await store.has_accepted(
             conn, user_id, req.car_label
         )
-        catch_id = await store.insert_catch(conn, user_id, req, verdict, now, is_discovery)
+        context = None
+        if verdict.reason in CONTEXT_REASONS:  # even UNKNOWN_CAR: "No T nearby" wins
+            context = await _station_context(conn, req, stations, now)
+        catch_id = await store.insert_catch(
+            conn, user_id, req, verdict, now, is_discovery, context
+        )
         if catch_id is None:  # lost a race on the key despite the lock: return the winner
             return await _stored(conn, await store.find_by_key(conn, req.idempotency_key),
                                  user_id, feed)
