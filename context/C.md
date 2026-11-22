@@ -137,3 +137,44 @@ Up Next: a real accepted catch from the phone (see C5), then C's M2 items.
 - The C5 live path works: the app signs in and catches through the tunnel (see C10). Production `damian` rows: `users` 1, `catches` 5 (4 rejects, 1 accept).
 - **Still open:** a real train and a real phone; real `/me` decoding screenshot; 4-digit label check (`select length(label), count(*) from cars group by 1`); on-device underground check.
 - Up Next: C6 on the Map catch card, then C11 and C12.
+
+## C6 — Auto-retry and the Replay banner on the Map catch card
+- Hour: post-M1 (Nov 21, ~23:00 local) · commit `695fc23`
+- Landed: a lost connection (timeout, dropped link, undecodable body) is retried up to 3 times with the same idempotency key, fix and `fix_ts`, waiting 1, 2 and 3 s, with "Retrying…" in the card; then the Retry button. A server answer (accepted, rejected, the 503) is never retried. A cancelled task stops retrying and keeps the unresolved attempt. A response with `replay: true` shows a persistent "Replay" banner on the success modal. If the bundled map fails to load, the Map shows one line saying so.
+- Tests: 6 `ResilienceTests`. Red-proofs: disabling the auto-retry and forcing the replay flag each turned them red.
+- **Not verified:** the live airplane-mode check on a device (exactly one `catches` row for that key). The human's iPhone runs iOS 27.0, Xcode 26.6 cannot mount its developer disk image (`devicectl`: `connected (no DDI)`), and the simulator has no airplane mode. The retry logic is covered by the tests only.
+
+## C10 follow-up — tunnel launch argument removed from the shared scheme
+- Commit `680ac5d`. The `-baseURL https://…trycloudflare.com` launch argument had been committed to `TDex.xcscheme` in a merge commit and pushed (`5ca93ac`). It overrides the mocks for everyone who runs the scheme and the tunnel URL changes on every restart. Removed. **Set it locally** (Edit Scheme > Run > Arguments) and never commit it.
+
+## App icon
+- Commit `3cc3204`. The 1024×1024 logo from the T-Dex design (no alpha) is the universal `AppIcon`; the dark and tinted slots stay empty. Verified in the build (`AppIcon60x60@2x.png` is the logo, `CFBundleIconName = AppIcon`); not looked at on the Home Screen.
+
+## C11 — T-Dex restyle
+- Hour: post-M1 (Nov 22, ~00:00 local) · commits `71f3926`, `d88ccef`
+- Landed: line selector (Red, Green, Blue, Orange) with found counts, a progress card ("12 / 218 cars found"), found cars only as numbered tiles ("No. 01") with the car number and "{date} • {n} rides", and the "No {Line} Line cars yet" state with "Go to the map" (`AppRouter.openMap`). Header from `/me` `cars_discovered`. `/me` and the four `/dex?line=` calls load concurrently; one failure leaves the rest intact and a failed line says so instead of claiming it is empty. Tiles are not tappable; `CarDetailView.swift` is unreferenced.
+- **Contract gap, resolved:** `/dex` had `times_ridden` but no date. C asked for an optional `last_ridden_at`; the contract (E1b) and the backend (D7) now have it. `Dex.Car.lastRiddenAt` is optional: with it, newest ride first and "Nov 21 • 2 rides" in New York time; without it, the API's order and "2 rides" only. `d88ccef` copies `variants/dex_red_with_last_ridden.json` into `API/Mocks` and loads it in a `DexTests` case.
+- Also added: a DEBUG-only `-startTab <map|tdex|leaderboard>` launch argument, for screenshots.
+- Tests: 11 `DexTests`. Red-proofs: showing uncaught cars, and reversing the sort, each turned them red.
+- Live: simulator on mocks and on production (as `damian`: Blue 1 found, Red empty state). Not compared pixel for pixel to the artboards.
+- **Open:** production (`~/tdex-prod`, `9fd85a9`) predates D7, so `last_ridden_at` is absent there until that clone pulls `main` and restarts.
+
+## C12 — Leaderboard restyle
+- Hour: post-M1 (Nov 22, ~00:30 local) · commit `8659e08`
+- Landed: always `window=all&metric=coins` (the toggles are gone); back chevron to the Map; podium (#2 left, #1 centre with a crown, #3 right); rows from #4; the caller's row always pinned at the bottom ("1 damian (you) 30", a dash for an unranked rank); subtitle "{players} players • total points" or "total points" without `players` (optional, absent until D8); avatars are the handle's first letter on a line color from FNV-1a, never `hashValue`. Fewer than three players leave podium slots empty.
+- Tests: 11 `LeaderboardTests`. Red-proofs: `hashValue` for the avatar, a list overlapping the podium, hiding the pinned row when the caller is listed.
+- Live: simulator against production as `damian`: crown on #1 `damian` 30, pinned row `damian (you) 30`; `curl /leaderboard?window=all&metric=coins` returns `entries: [damian 30]`.
+
+## Merges and test totals
+- `724ebb2`, `409a656`, `5ca93ac`, `a3b6a92`: `origin/main` merged into `wl/c-ios-catch` (never rebased). On `a3b6a92` plus the C11 follow-up: `xcodebuild test` on iPhone 17 (iOS 26.5): **169 passed, 0 failed, 1 skipped** (the opt-in `renderCards`); after C12: **177 passed, 0 failed, 1 skipped**.
+- `make ownership` prints errors whenever local `main` is behind `origin/main` (it diffs against the local ref). Update it with `git fetch origin main:main`. Diffed against `origin/main`, every C commit touches only `ios/**` and `context/C.md`.
+
+## Where C stands (Nov 22)
+- Done in code: C1a–C4, C5 (live transport), C6, C7, C8, C9, C10, C11, C12, the app icon.
+- **Open:**
+  - a real accepted catch from a phone on a real train (B6c done-condition 7). The only accepted production catch so far was a **simulated-location catch from the simulator** (`catches` id 5, car `0702`, `place-bmmnl`, ledger `catch=10, discovery=20`, `/me` 30 = ledger 30): not a ride.
+  - the C6 airplane-mode live check (needs a device).
+  - real `/me` decoding screenshot; the 4-digit label check (`select length(label), count(*) from cars group by 1`); the on-device underground check.
+  - C13 fog of war and C14 nearby places (cut first).
+- **Phone blocker:** the human's iPhone is on iOS 27.0; Xcode 27 (and the macOS update it needs) is being installed. Production runs on that same Mac, so the macOS restart takes the API and the tunnel down: restart `deploy/run.sh` then `deploy/tunnel.sh`, and expect a new tunnel URL (update the local `-baseURL`).
+- Up Next: the real-train catch, then C13/C14 if there is time.
