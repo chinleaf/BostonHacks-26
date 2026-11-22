@@ -55,12 +55,13 @@ def _reported_age(age: float) -> float:
 @router.get("/health")
 async def health() -> JSONResponse:
     feed = get_feed()
-    now = feed.now()
     age = feed.snapshot_age_s()
     snap = getattr(feed, "snapshot", None)  # LiveFeed extra; protocol-only feeds have none
+    # ReplayFeed extra: its DB rows are in fixture time, so count the recorded window there.
+    db_now = getattr(feed, "recorded_now", feed.now)()
     try:
         async with connection() as conn:
-            cur = await conn.execute(_COUNT, {"since": now - WINDOW, "now": now})
+            cur = await conn.execute(_COUNT, {"since": db_now - WINDOW, "now": db_now})
             (observations,) = await cur.fetchone()
     except psycopg.Error as exc:  # includes psycopg_pool.PoolTimeout
         log.warning(
