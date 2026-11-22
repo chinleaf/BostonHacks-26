@@ -6,25 +6,31 @@ and every other line is one car_observations row keyed by its column names, sort
 (ts, vehicle_id, car_label). gzip mtime=0 and sorted compact JSON, so the same window always
 produces byte-identical files.
 
-CLI: python -m app.feed.fixture export|import|summary ...  Never prints conninfo; database
-names only.
+ReplayFeed (A7): the time-shifted demo replay. CLI: python -m app.feed.fixture
+export|import|summary|prepare-replay ...  Never prints conninfo; database names only.
 """
 
 from __future__ import annotations
 
 import argparse
+import bisect
+import dataclasses
 import gzip
+import importlib.util
 import json
 import os
 import sys
 from collections import Counter, defaultdict
-from datetime import UTC, datetime
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import psycopg
-from psycopg.conninfo import conninfo_to_dict
+from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from app.core.types import TrainObservation
+from app.feed.reader import utc_now
 from app.feed.stream import ObsRow
 from app.feed.writer import _INSERT as INSERT_SQL
 
@@ -43,6 +49,10 @@ COLUMNS = (
 IMPORT_BATCH = 5000
 SIZE_WARN_BYTES = 10 * 1024 * 1024
 IMPORT_DB_SUFFIXES = ("_test", "_replay")
+REPLAY_DB_SUFFIX = "_replay"
+BACKEND = Path(__file__).resolve().parents[2]
+DEFAULT_REPLAY_FIXTURE = BACKEND / "tests" / "fixtures" / "feed" / "obs_20261121_21.jsonl.gz"
+SNAPSHOT_WINDOW = timedelta(seconds=60)
 
 _SELECT = f"""
 select {", ".join(COLUMNS)}
@@ -257,6 +267,149 @@ class FixtureFeed:  # implements app.core.types.FeedReader
         return out
 
 
+# --- ReplayFeed (A7) -----------------------------------------------------------------------
+
+
+class _ReplaySnapshot:
+    """What /health reads through getattr(feed, "snapshot"): the fixture-time last minute."""
+
+    def __init__(self, feed: ReplayFeed) -> None:
+        self._feed = feed
+
+    def counts(self) -> tuple[int, int]:
+        f = self._feed
+        rec = f.recorded_now()
+        lo = bisect.bisect_right(f._ts, rec - SNAPSHOT_WINDOW)
+        hi = bisect.bisect_right(f._ts, rec)
+        window = f._obs[lo:hi]
+        return len({o.vehicle_id for o in window}), len({c for o in window for c in o.car_labels})
+
+    @property
+    def last_event_at(self) -> datetime | None:
+        f = self._feed
+        i = bisect.bisect_right(f._ts, f.recorded_now())
+        return f._ts[i - 1] + f.offset if i else None
+
+
+class ReplayFeed:  # implements app.core.types.FeedReader
+    """The recorded window played as if it were happening now, at real speed.
+
+    now() is real UTC (wall()). Every recorded observation is shifted by
+    offset = wall() at construction - replay_at, so B's, D's and C's real-time logic (a phone's
+    real fix_ts, B's 60 s future limit) works unchanged. Internally it answers in fixture time:
+    recorded_now() = wall() - offset. Nothing returned is ever later than now().
+    """
+
+    def __init__(
+        self, path: Path, replay_at: datetime, wall: Callable[[], datetime] = utc_now
+    ) -> None:
+        header, rows = read_file(path)
+        self._start = datetime.fromisoformat(header["start"]).astimezone(UTC)
+        self._end = datetime.fromisoformat(header["end"]).astimezone(UTC)
+        replay_at = _aware(replay_at, "replay_at")
+        if not (self._start <= replay_at < self._end):
+            raise ValueError(
+                f"REPLAY_AT {replay_at.isoformat()} is outside the fixture window "
+                f"[{self._start.isoformat()}, {self._end.isoformat()})"
+            )
+        self._replay_at = replay_at
+        self._wall = wall
+        self._offset = wall() - replay_at
+        self._obs = group_rows(rows)  # sorted by (ts, vehicle_id)
+        self._ts = [o.ts for o in self._obs]
+        self._by_train: dict[Train, list[TrainObservation]] = defaultdict(list)
+        self._by_car: dict[str, list[tuple[datetime, Train]]] = defaultdict(list)
+        for obs in self._obs:
+            train = (obs.vehicle_id, obs.trip_id)
+            self._by_train[train].append(obs)
+            for car in obs.car_labels:
+                self._by_car[car].append((obs.ts, train))
+        self.snapshot = _ReplaySnapshot(self)
+
+    @property
+    def offset(self) -> timedelta:
+        return self._offset
+
+    @property
+    def playable(self) -> timedelta:
+        return self._end - self._replay_at
+
+    def recorded_now(self) -> datetime:
+        return self._wall() - self._offset
+
+    def now(self) -> datetime:
+        return self._wall()
+
+    def snapshot_age_s(self) -> float:
+        past_end = (self.recorded_now() - self._end).total_seconds()
+        return max(0.0, past_end)
+
+    def is_replay(self) -> bool:
+        return True
+
+    def trains_with_car(self, car_label: str, since: datetime) -> list[TrainObservation]:
+        rec, lo = self.recorded_now(), since - self._offset
+        trains = {train for ts, train in self._by_car.get(car_label, ()) if lo <= ts <= rec}
+        return self._history(trains, lo, rec)
+
+    def train_history(
+        self, vehicle_id: str, trip_id: str | None, since: datetime
+    ) -> list[TrainObservation]:
+        return self._history({(vehicle_id, trip_id)}, since - self._offset, self.recorded_now())
+
+    def _history(self, trains: set[Train], lo: datetime, rec: datetime) -> list[TrainObservation]:
+        out = [
+            dataclasses.replace(obs, ts=obs.ts + self._offset)
+            for train in trains
+            for obs in self._by_train.get(train, ())
+            if lo <= obs.ts <= rec
+        ]
+        out.sort(key=lambda o: (o.ts, o.vehicle_id))
+        return out
+
+
+def _load_migrate():
+    path = BACKEND.parent / "scripts" / "migrate.py"
+    spec = importlib.util.spec_from_file_location("tdex_migrate", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.migrate
+
+
+def prepare_replay(conninfo: str, path: Path = DEFAULT_REPLAY_FIXTURE) -> dict:
+    """Create/migrate a *_replay DB and load the fixture (unshifted), cars and tiers.
+
+    Idempotent. Never touches catches, coin_ledger or users, so earlier demo catches stay.
+    """
+    from app.feed.backfill_cars import backfill
+    from app.rarity.job import run_job
+
+    name = _db_name(conninfo)
+    if not name or not name.endswith(REPLAY_DB_SUFFIX):
+        raise SystemExit(f"refusing to prepare database {name!r}: name must end in _replay")
+    admin = make_conninfo(conninfo, dbname="postgres")
+    with psycopg.connect(admin, autocommit=True) as c:
+        if not c.execute("select 1 from pg_database where datname = %s", (name,)).fetchone():
+            c.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
+    _load_migrate()(conninfo)
+    with psycopg.connect(conninfo, autocommit=True) as c:
+        actual = c.execute("select current_database()").fetchone()[0]
+        if actual != name:
+            raise SystemExit(f"refusing to prepare: connected to {actual!r}, expected {name!r}")
+        c.execute("truncate car_observations")
+    header, _ = read_file(path)
+    import_rows(path, conninfo)
+    end = datetime.fromisoformat(header["end"]).astimezone(UTC)
+    with psycopg.connect(conninfo) as c:
+        backfill(c)
+        run_job(c, end)  # every car tiered as of the end of the recording (D=1, provisional)
+        stats = c.execute(
+            "select (select count(*) from car_observations), (select count(*) from cars),"
+            " (select count(*) from cars where tier is null), (select count(*) from stations)"
+        ).fetchone()
+    return dict(zip(("observations", "cars", "untiered", "stations"), stats, strict=True))
+
+
 # --- CLI ---------------------------------------------------------------------------------
 
 
@@ -289,7 +442,18 @@ def main(argv: list[str] | None = None) -> int:
     p_imp.add_argument("--database-url", required=True)
     p_sum = sub.add_parser("summary")
     p_sum.add_argument("path", type=Path)
+    p_rep = sub.add_parser("prepare-replay")
+    p_rep.add_argument("--database-url", required=True)
+    p_rep.add_argument("--fixture", type=Path, default=DEFAULT_REPLAY_FIXTURE)
     args = parser.parse_args(argv)
+
+    if args.cmd == "prepare-replay":
+        r = prepare_replay(args.database_url, args.fixture)
+        print(
+            f"database={_db_name(args.database_url)} observations={r['observations']} "
+            f"cars={r['cars']} untiered={r['untiered']} stations={r['stations']}"
+        )
+        return 0
 
     if args.cmd == "export":
         conninfo = _conninfo(args.database_url)
