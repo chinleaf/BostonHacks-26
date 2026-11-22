@@ -1,6 +1,6 @@
 # Workload C
 
-Up Next: C5 (point `LiveTransport` at B6's URL), then the post-merge checks below.
+Up Next: a real accepted catch from the phone (see C5), then C's M2 items.
 
 ## C1a — Xcode project and tab shell
 - Hour: ~1 (Nov 21, 13:00–14:00 local) · commit `29b52d2`
@@ -75,3 +75,20 @@ Up Next: C5 (point `LiveTransport` at B6's URL), then the post-merge checks belo
   - Every real car label is 4 digits: `select length(label), count(*) from cars group by 1`.
   - On-device underground check (fix age climbs while coordinates hold).
 - Up Next: C5
+
+## C5 — Live transport behind `-baseURL`
+- Hour: ~M1 cutover (Nov 21, ~21:00 local) · commit `b9de82e`
+- Landed: `Config.liveBaseURL(from:)` (https with a host only) and DEBUG-only launch argument `-baseURL <url>`; `TDexApp` then uses `LiveTransport` inside `AuthorizedTransport` with that URL. No argument keeps the mocks; Release builds always use the mocks. An invalid `-baseURL` crashes on purpose, never falls back to the mocks. `ConfigTests` (3 tests, 9 cases); `xcodebuild test` 119 passed, 0 failed; red-proof: accepting any scheme made `ConfigTests` fail.
+- The production URL is a Cloudflare quick tunnel that changes on every `deploy/tunnel.sh` restart. It lives only in the Xcode scheme's launch arguments, never in code. **Do not commit the scheme change**: `TDex.xcscheme` is shared, and a committed `-baseURL` would point everyone's Debug runs at a dead tunnel.
+- **Verified live on production (B6c, Mac host, `DEV_AUTH=1`, tunnel `GET /health` 200):**
+  - iPhone Debug build signs in with a dev handle (`damian`) and lands on the three tabs; the Dex lists real production cars (locked tiles for uncaught cars).
+  - `/auth/dev` from the app created the `users` row (`deploy/verify.sh damian`, `/me` coins 0 = ledger sum 0).
+  - A real `POST /catch` from the phone reached the production API and was stored: `catches` id 1, car 1704, `rejected` / `UNKNOWN_CAR`, no ledger row. 1704 is the contract-example number, not a car the production feed has seen.
+- Production history (A's export imported by B6c): 285 cars, 6.7 h, rarity recomputed, `D=1 provisional=True`.
+- **Still open:**
+  - an **accepted** catch from the phone on a real train, with `deploy/verify.sh damian` ending OK (catch row, `catch` + `discovery` ledger rows, `/me` coins = ledger sum). Not done yet.
+  - real `/me` decoding in the app with no fallback values (screenshot after the accepted catch).
+  - every real car label is 4 digits: `select length(label), count(*) from cars group by 1` on production.
+  - on-device underground check (fix age climbs while coordinates hold).
+  - `/health` reports zeros (`cars_in_snapshot: 0`) while the writer is healthy; use `deploy/verify.sh` for freshness until A6 lands.
+- Up Next: the accepted catch, then M2.
