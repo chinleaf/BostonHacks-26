@@ -122,3 +122,12 @@ Up Next: B6b production deploy (waiting on host/secrets/auth-dev decisions)
 - Deferred (needs Mohamed's Mac and C5): the B6 live run on a real train, the embedded writer taking over from A's logger.
 
 Up Next: B6 live run with Mohamed and C5, then B7 threshold review
+
+### 2026-11-22 (hour ~15): B6bb move A's logged history into production
+
+- Human facts: A's standalone logger runs on A's own computer against A's local DB, which holds every hour logged so far; production stays on Mohamed's Mac (`tdex-prod`, 127.0.0.1:5433). Without a move, production would start with empty `car_observations` and `cars` (rarity from minutes, UNKNOWN_CAR for unseen cars).
+- Landed in `deploy/`: `export_history.sh` (read-only, `default_transaction_read_only=on`; `car_observations`, `cars`, `stations` as CSV plus `manifest.txt` into `tdex_history_<stamp>.tar.gz`, stamp from the DB clock) and `import_history.sh` (production only, refuses if `tdex-prod` db is down; one psql session and one transaction, CSVs streamed inline as COPY FROM STDIN into staging tables; stations and car_observations ON CONFLICT DO NOTHING; cars upsert keeps the earliest `first_seen` and an existing tier; checks distinct cars and min(ts) against the manifest). `verify.sh` gained a history line. README rewritten around the cutover.
+- Cutover order: (1) Mac `run.sh`, wait for `verify.sh` writer < 60 s twice a minute apart; (2) A stops the logger; (3) A runs `export_history.sh`; (4) AirDrop/USB the file; (5) Mac `import_history.sh <file>`; (6) Mac rarity job against production; (7) Mac `verify.sh`.
+- Proof on this machine with a throwaway prod DB: import 1 inserted 45 of 50 observations (5 pre-seeded duplicates), A1 → first_seen 10:00 tier rare, A2 → first_seen 11:00 tier epic kept, A3 inserted; import 2 inserted 0 everywhere and counts plus a cars checksum were identical; red-proof without ON CONFLICT hit a unique violation and rolled back. Throwaway DB, volume, env and dev seed rows removed.
+
+Up Next: B6c run on Mohamed's Mac with A and C5

@@ -20,6 +20,13 @@ if [ "$age" -lt 0 ] || [ "$age" -ge 60 ]; then
   fail=1
 fi
 
+echo "== history: min(ts) | max(ts) | span_h | distinct cars (after import: hours, not minutes)"
+sql "select to_char(min(ts) at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),
+            to_char(max(ts) at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'),
+            round((extract(epoch from max(ts) - min(ts)) / 3600)::numeric, 1),
+            count(distinct car_label)
+       from car_observations"
+
 echo "== 2. latest catches: id | handle | car | verdict | reason | station | tier | server_ts | ledger"
 sql "select c.id, u.handle, c.car_label, c.verdict, coalesce(c.reason, '-'),
             coalesce(c.station_id, '-'), coalesce(c.tier_at_catch, '-'), c.server_ts,
