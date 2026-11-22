@@ -178,6 +178,8 @@ struct Dex: Codable, Equatable, Sendable {
         let tierProvisional: Bool
         let caught: Bool
         let timesRidden: Int?
+        /// The most recent accepted catch of this car. Optional in the contract (requested for C11, absent until D ships it).
+        var lastRiddenAt: Date? = nil
     }
     let line: Line
     let totalCount: Int

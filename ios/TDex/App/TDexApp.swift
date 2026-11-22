@@ -5,13 +5,21 @@ import SwiftUI
 struct TDexApp: App {
     @State private var auth: AuthSession
     @State private var location = LocationProvider(manager: CLLocationManager())
-    @State private var router = AppRouter()
+    @State private var router: AppRouter
     private let client: any APIClient
 
     init() {
         let store = KeychainTokenStore.app
         let auth = AuthSession(store: store)
         _auth = State(initialValue: auth)
+        let router = AppRouter()
+        #if DEBUG
+        // Simulator only: `-startTab tdex` opens that tab first (map, tdex or leaderboard), for screenshots.
+        if let raw = UserDefaults.standard.string(forKey: "startTab"), let tab = AppTab(rawValue: raw) {
+            router.selectedTab = tab
+        }
+        #endif
+        _router = State(initialValue: router)
         var overrides: [MockRoute: MockResponse] = [:]
         #if DEBUG
         // Simulator only: `-mockCatchResponse catch_rejected_TOO_FAR` serves that existing example for POST /catch.
