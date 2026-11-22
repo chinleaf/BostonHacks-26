@@ -1,0 +1,25 @@
+# Production database for deploy/run.sh. Its own project, volume and port, so it never
+# touches the dev database from the root docker-compose.yml. Bound to localhost only.
+# Don't run `docker compose config` on this file: it prints the interpolated password.
+name: tdex-prod
+
+services:
+  db:
+    image: timescale/timescaledb:2.17.2-pg16
+    environment:
+      POSTGRES_USER: tdex
+      POSTGRES_PASSWORD: ${PROD_DB_PASSWORD:?set PROD_DB_PASSWORD in deploy/.env}
+      POSTGRES_DB: tdex
+    ports:
+      - "127.0.0.1:${PROD_DB_PORT:-5433}:5432"
+    volumes:
+      - tdex_pg_prod:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tdex -d tdex"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  tdex_pg_prod:

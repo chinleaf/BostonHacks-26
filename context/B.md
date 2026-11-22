@@ -113,3 +113,12 @@ Up Next: M1 merge (B is merge captain), then B6
 - Deferred: accepted catch through LiveFeed in production (B6b with C5), real Apple token (C2), FEED_STALE from a real stall (A6), `make test-C`.
 
 Up Next: B6b production deploy (waiting on host/secrets/auth-dev decisions)
+
+### 2026-11-21 (hour ~14): B6b production deploy files
+
+- Human decisions: production runs on Mohamed's Mac, reached through a Cloudflare quick tunnel (HTTPS, cellular). Secrets generated on the host, `MBTA_API_KEY` pasted by hand, `/auth/dev` enabled in production, and A stops the standalone logger live when production starts writing.
+- Landed in `deploy/`: `env.example`, `init_env.sh` (writes gitignored `deploy/.env` with a fresh `JWT_SECRET` and DB password, prints neither, refuses to overwrite), `docker-compose.prod.yml` (project `tdex-prod`, volume `tdex_pg_prod`, `127.0.0.1:5433`), `run.sh` (prod DB, migrate, uvicorn on 127.0.0.1 with `FEED_EMBEDDED=1 FEED_WRITE=1`; reads only `deploy/.env`), `tunnel.sh` (cloudflared), `verify.sh` (writer age < 60 s, latest catches with ledger rows, `/me` coins == ledger sum), and a runbook `README.md`.
+- Dry run on the Windows dev box (stand-in for `run.sh`, which targets the macOS venv): prod DB up on 5433 beside dev 5432, migrate applied then skipped on rerun, `verify.sh` failed correctly with no writer, then passed (age 0, catch=40,discovery=80, `/me` 120 == ledger 120) after seeding one row; bad handle refused. Embedded writer not exercised: no MBTA key on this machine. Throwaway stack and env removed.
+- Deferred (needs Mohamed's Mac and C5): the B6 live run on a real train, the embedded writer taking over from A's logger.
+
+Up Next: B6 live run with Mohamed and C5, then B7 threshold review
