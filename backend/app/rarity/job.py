@@ -9,6 +9,11 @@ Every cars row gets a tier from its logged minutes:
 - rank 1 = Legendary (human decision); then rank*100 <= 5n Epic, <= 20n Rare, <= 50n
   Uncommon, else Common (integer math);
 - tier_provisional = D < 7.
+- late joiners (A8): log_start = min(ts) over car_observations with ts <= now. A car is a late
+  joiner when first_seen > log_start + 1 h AND now - 24 h < first_seen <= now (a car first seen
+  after `now` has not joined yet and ranks as before). Late joiners are not
+  ranked, not counted in n or the line mean, and get Common. Cars present when the log began
+  are never late joiners; after 24 h a late joiner ranks normally.
 
 One clock (invariant 1): `now` is a parameter, never read here; no SQL now() either.
 Service days come only from app.core.servicetime (invariant 6). Writes cars.tier,
@@ -33,6 +38,8 @@ from app.core.types import Line, Tier
 
 K = 1
 PROVISIONAL_BELOW_DAYS = 7
+LATE_JOIN_AFTER_START = timedelta(hours=1)
+WARMUP = timedelta(hours=24)
 _TIER_ORDER = (Tier.LEGENDARY, Tier.EPIC, Tier.RARE, Tier.UNCOMMON, Tier.COMMON)
 
 
@@ -60,6 +67,17 @@ def service_days(min_ts: datetime, max_ts: datetime) -> list[tuple[date, datetim
     return days
 
 
+def late_joiners(
+    cars: list[tuple[str, str, datetime]], log_start: datetime, now: datetime
+) -> set[str]:
+    """Labels of cars (label, line, first_seen) that joined the log late and recently."""
+    return {
+        label
+        for label, _line, first_seen in cars
+        if log_start + LATE_JOIN_AFTER_START < first_seen <= now and first_seen > now - WARMUP
+    }
+
+
 @dataclass
 class Result:
     D: int
@@ -78,23 +96,37 @@ class Result:
         return out
 
 
-def compute(cars: list[tuple[str, str]], minutes: dict[str, int], D: int) -> Result:
-    """Pure: tiers for cars [(label, line)] given M_c per label and D."""
+def compute(
+    cars: list[tuple[str, str]],
+    minutes: dict[str, int],
+    D: int,
+    warmup: frozenset[str] = frozenset(),
+) -> Result:
+    """Pure: tiers for cars [(label, line)] given M_c per label and D.
+
+    Cars in `warmup` are Common and take no part in ranking, n or the line mean.
+    """
     by_line: dict[str, list[str]] = defaultdict(list)
     for label, line in cars:
         by_line[line].append(label)
     tiers: dict[str, Tier] = {}
     per_line: dict[str, Counter] = {}
-    for line, labels in by_line.items():
-        n = len(labels)
-        line_mean = sum(Fraction(minutes.get(lb, 0), D) for lb in labels) / n
-        smoothed = {lb: (minutes.get(lb, 0) + K * line_mean) / (D + K) for lb in labels}
-        ranked = sorted(labels, key=lambda lb: (smoothed[lb], lb))
+    for line, all_labels in by_line.items():
+        labels = [lb for lb in all_labels if lb not in warmup]
         counts: Counter = Counter()
-        for rank, lb in enumerate(ranked, start=1):
-            t = tier_for(rank, n)
-            tiers[lb] = t
-            counts[t] += 1
+        n = len(labels)
+        if n:
+            line_mean = sum(Fraction(minutes.get(lb, 0), D) for lb in labels) / n
+            smoothed = {lb: (minutes.get(lb, 0) + K * line_mean) / (D + K) for lb in labels}
+            ranked = sorted(labels, key=lambda lb: (smoothed[lb], lb))
+            for rank, lb in enumerate(ranked, start=1):
+                t = tier_for(rank, n)
+                tiers[lb] = t
+                counts[t] += 1
+        for lb in all_labels:
+            if lb in warmup:
+                tiers[lb] = Tier.COMMON
+                counts[Tier.COMMON] += 1
         per_line[line] = counts
     return Result(
         D=D,
@@ -146,8 +178,9 @@ def run_job(conn: psycopg.Connection, now: datetime) -> Result | None:
         minutes: dict[str, int] = defaultdict(int)
         for label, _day, m in rows:
             minutes[label] += m
-        cars = [(r[0], r[1]) for r in conn.execute("select label, line from cars").fetchall()]
-        result = compute(cars, minutes, D)
+        car_rows = conn.execute("select label, line, first_seen from cars").fetchall()
+        warmup = frozenset(late_joiners(car_rows, lo, now))
+        result = compute([(r[0], r[1]) for r in car_rows], minutes, D, warmup)
         labels = sorted(result.tiers)
         conn.execute(
             _UPDATE,

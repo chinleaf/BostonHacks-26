@@ -1,6 +1,6 @@
 # Workload A
 
-Up Next:
+Up Next: M2
 
 ## A1 — feed logger (2026-11-21, ~15:00 ET)
 
@@ -569,3 +569,27 @@ The full suite passed twice in a row on the same test DB: 321 passed both times.
 - The new-car rarity decision.
 
 Up Next: M2 — merge A1–A7 into main (human).
+
+## A8 — late-joining cars rank Common; new cars are born tiered (2026-11-21, ~21:10 ET)
+Commit: `A8: late-joining cars rank Common and new cars are born tiered` (hash: `git log --grep '^A8:'`).
+
+### The rule (decided in the A8 prompt) and its two constants
+- `log_start` = `min(ts)` over `car_observations` with `ts <= now`.
+- Late joiner = `log_start + LATE_JOIN_AFTER_START (1 h) < first_seen <= now` **and** `first_seen > now - WARMUP (24 h)`.
+- Late joiners are Common, not ranked, not in `n` or the line mean; `per_line` counts them under Common.
+- `first_seen <= now` is an addition to the prompt: a car first seen after `now` hasn't joined yet (`test_job_uses_passed_now` needs it).
+- The writer and `backfill_cars` insert new cars as `common`, `tier_provisional = true`. Neither ever UPDATEs a tier.
+
+### Before / after (dev DB `tdex`, 2026-11-21 ~21:06 ET)
+- `tier is null`: 0 before, 0 after. `catches|ledger` 2|2 both times.
+- green 1/4/15/31/52 → 1/3/15/28/56; red 1/3/12/26/42 → 1/2/12/24/45 (others unchanged).
+- Car 3819 (first seen 21:36Z, 16 min) was Legendary, is now Common.
+- Replay: `database=tdex_replay observations=23958 cars=274 untiered=0 stations=409`; cars table md5 identical on pre-A8 and A8 code.
+- Rolled-back `backfill` of an unseen label 9999: inserted row had `tier=common, provisional=true`.
+
+### Deferred checks
+- Host, after restart: `tier is null` stays 0.
+- B: `tier_at_catch` for a catch of a brand-new car is `common`, not null.
+- The production host's `log_start` is the real start of logging.
+
+Up Next: M2
