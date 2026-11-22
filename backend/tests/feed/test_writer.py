@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -32,6 +34,23 @@ async def test_same_update_twice_no_duplicates(conn):
     assert await write_rows(conn, rows) == 6
     assert await write_rows(conn, rows) == 0
     assert await count(conn) == 6
+
+
+@pytest.mark.asyncio
+async def test_writer_inserts_common(conn):
+    rows = sample_update_rows()
+    await write_rows(conn, rows)
+    cur = await conn.execute("select count(*), count(*) filter (where tier = 'common' "
+                             "and tier_provisional) from cars")
+    total, born_common = await cur.fetchone()
+    assert total > 0 and born_common == total
+    label = rows[0].car_label
+    await conn.execute("update cars set tier = 'epic', tier_provisional = false where label = %s",
+                       (label,))
+    later = [replace(rows[0], ts=rows[0].ts + timedelta(minutes=5))]
+    await write_rows(conn, later)
+    cur = await conn.execute("select tier, tier_provisional from cars where label = %s", (label,))
+    assert await cur.fetchone() == ("epic", False)
 
 
 @pytest.mark.asyncio

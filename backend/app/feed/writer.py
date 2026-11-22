@@ -1,8 +1,9 @@
 """Batch insert of ObsRows into car_observations, plus a cars row for each new label.
 
 One transaction per event: the observations insert, then the cars insert. The connection is
-passed in: this module never opens connections or reads env. It never writes tier,
-tier_provisional or tier_computed_at (A5 owns those).
+passed in: this module never opens connections or reads env. New cars are born
+common and provisional (A8) so tier is never null; the writer never UPDATEs cars, and the
+rarity job (A5) owns every later change to tier, tier_provisional and tier_computed_at.
 """
 
 from __future__ import annotations
@@ -24,8 +25,8 @@ on conflict (car_label, ts) do nothing
 
 # do nothing, not update: the live stream only brings later timestamps for an existing car.
 _INSERT_CARS = """
-insert into cars (label, line, series, first_seen)
-select * from unnest(%s::text[], %s::text[], %s::text[], %s::timestamptz[])
+insert into cars (label, line, series, first_seen, tier, tier_provisional)
+select u.*, 'common', true from unnest(%s::text[], %s::text[], %s::text[], %s::timestamptz[]) as u
 on conflict (label) do nothing
 """
 
