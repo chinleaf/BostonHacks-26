@@ -17,13 +17,7 @@ struct LocationStateView: View {
             }
             if let fix = location.lastGoodFix {
                 TimelineView(.periodic(from: .now, by: 15)) { context in
-                    VStack(spacing: 2) {
-                        Text(LocationProvider.label(for: fix, now: context.date))
-                        #if DEBUG
-                        Text(String(format: "%.5f, %.5f", fix.latitude, fix.longitude))
-                            .font(.caption2).foregroundStyle(.secondary)
-                        #endif
-                    }
+                    Text(LocationProvider.label(for: fix, now: context.date))
                 }
             }
         }

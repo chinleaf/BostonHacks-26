@@ -116,13 +116,12 @@ final class LocationProvider: NSObject {
         }
     }
 
-    /// "Location just now, ±40 m" / "Location 2 min old, ±40 m" / "Location over an hour old".
+    /// "Location current" / "Location 2m ago" / "Location over an hour ago". No accuracy or coordinates.
     nonisolated static func label(for fix: Fix, now: Date) -> String {
         let age = now.timeIntervalSince(fix.timestamp)
-        let metres = Int(fix.horizontalAccuracy.rounded())
-        if age < 60 { return "Location just now, ±\(metres) m" }
-        if age < 3600 { return "Location \(Int(age / 60)) min old, ±\(metres) m" }
-        return "Location over an hour old"
+        if age < 60 { return "Location current" }
+        if age < 3600 { return "Location \(Int(age / 60))m ago" }
+        return "Location over an hour ago"
     }
 }
 

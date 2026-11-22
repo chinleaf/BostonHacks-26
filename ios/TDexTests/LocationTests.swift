@@ -97,11 +97,11 @@ struct LocationHelpersTests {
 
     @Test func labelFormat() {
         let f = fix(39.6, at: 0)
-        #expect(LocationProvider.label(for: f, now: t0) == "Location just now, ±40 m")
-        #expect(LocationProvider.label(for: f, now: t0.addingTimeInterval(59)) == "Location just now, ±40 m")
-        #expect(LocationProvider.label(for: f, now: t0.addingTimeInterval(60)) == "Location 1 min old, ±40 m")
-        #expect(LocationProvider.label(for: f, now: t0.addingTimeInterval(179)) == "Location 2 min old, ±40 m")
-        #expect(LocationProvider.label(for: f, now: t0.addingTimeInterval(3600)) == "Location over an hour old")
+        #expect(LocationProvider.label(for: f, now: t0) == "Location current")
+        #expect(LocationProvider.label(for: f, now: t0.addingTimeInterval(59)) == "Location current")
+        #expect(LocationProvider.label(for: f, now: t0.addingTimeInterval(60)) == "Location 1m ago")
+        #expect(LocationProvider.label(for: f, now: t0.addingTimeInterval(179)) == "Location 2m ago")
+        #expect(LocationProvider.label(for: f, now: t0.addingTimeInterval(3600)) == "Location over an hour ago")
     }
 
     @Test func fixFromCLLocation() {
