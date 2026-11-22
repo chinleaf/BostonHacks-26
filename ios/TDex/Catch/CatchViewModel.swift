@@ -8,7 +8,7 @@ final class CatchViewModel {
     enum State: Equatable {
         case idle, sending
         case accepted(ResultCardModel)
-        case rejected(message: String)
+        case rejected(banner: CatchBanner)
         case failed(message: String, canRetry: Bool)
     }
 
@@ -16,10 +16,37 @@ final class CatchViewModel {
     private(set) var state: State = .idle
     /// The unresolved attempt, if any. Its idempotency key is reused until the server answers definitively.
     private(set) var pending: CatchRequest?
+    /// True once the user has pressed Enter on the keyboard. Confirm stays disabled until then.
+    private(set) var isArmed = false
     private let home: CatchHomeModel
+    /// Parent station id -> name, from the bundled map.
+    private let stationNames: [String: String]
 
-    init(home: CatchHomeModel) {
+    init(home: CatchHomeModel, stationNames: [String: String] = [:]) {
         self.home = home
+        self.stationNames = stationNames
+    }
+
+    /// The server's coin total after the last accepted catch (a fresh `/me`), or nil if that fetch failed.
+    var newTotal: Int? { home.coins }
+
+    // MARK: Text field
+
+    /// Digits only, at most 4. Any edit un-arms Confirm.
+    func setDigits(_ raw: String) {
+        guard pending == nil else { return }
+        let filtered = String(raw.filter { $0.isASCII && $0.isNumber }.prefix(Self.requiredDigits))
+        if filtered != digits { isArmed = false }
+        digits = filtered
+    }
+
+    /// The keyboard's Enter key.
+    func enter() {
+        isArmed = !digits.isEmpty
+    }
+
+    func canConfirm(location: LocationProvider) -> Bool {
+        isArmed && submitDisabledReason(location: location) == nil
     }
 
     // MARK: Pad
@@ -37,6 +64,7 @@ final class CatchViewModel {
     /// Clearing also abandons any unresolved attempt.
     func clear() {
         digits = ""
+        isArmed = false
         pending = nil
         state = .idle
     }
@@ -79,11 +107,11 @@ final class CatchViewModel {
         do {
             let result = try await client.submitCatch(request)
             pending = nil
-            await handle(result, client: client)
+            await handle(result, label: request.carLabel, client: client)
         } catch let error as APIError {
             pending = nil
             if error.reason == .feedStale {
-                state = .rejected(message: ReasonCopy.text(for: .feedStale))
+                state = .rejected(banner: ReasonCopy.banner(reason: .feedStale, label: request.carLabel, trainHere: nil, nearestStationName: nil))
             } else {
                 state = .failed(message: "Something went wrong with that catch. Try again.", canRetry: false)
             }
@@ -94,17 +122,22 @@ final class CatchViewModel {
         }
     }
 
-    private func handle(_ result: CatchResult, client: any APIClient) async {
+    private func handle(_ result: CatchResult, label: String, client: any APIClient) async {
         if result.verdict == "accepted" {
-            guard let card = ResultCardModel(result) else {
+            guard let card = ResultCardModel(result, stationName: result.stationId.flatMap { stationNames[$0] }) else {
                 state = .failed(message: "Something went wrong with that catch. Try again.", canRetry: false)
                 return
             }
             digits = ""
+            isArmed = false
             state = .accepted(card)
             await home.load(using: client)
         } else if let reason = result.reason {
-            state = .rejected(message: ReasonCopy.text(for: reason))
+            state = .rejected(banner: ReasonCopy.banner(
+                reason: reason,
+                label: label,
+                trainHere: result.trainHere,
+                nearestStationName: result.nearestStationId.flatMap { stationNames[$0] }))
         } else {
             state = .failed(message: "Something went wrong with that catch. Try again.", canRetry: false)
         }

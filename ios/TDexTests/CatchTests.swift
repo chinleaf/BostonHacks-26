@@ -75,7 +75,7 @@ struct CatchTests {
         let transport = MockTransport(overrides: [.postCatch: .example("catch_rejected_\(code.rawValue)")])
         let vm = typed("0712")
         await vm.submit(location: readyLocation(), client: HTTPAPIClient.mock(transport))
-        #expect(vm.state == .rejected(message: ReasonCopy.text(for: code)))
+        #expect(vm.state == .rejected(banner: ReasonCopy.banner(reason: code, label: "0712", trainHere: nil, nearestStationName: nil)))
     }
 
     @Test func reasonCopyIsDistinctAndPlain() {
@@ -132,7 +132,7 @@ struct CatchTests {
         guard case .accepted = vm.state else { Issue.record("expected accepted"); return }
         for digit in "0713" { vm.press(digit) }
         await vm.submit(location: location, client: HTTPAPIClient.mock(second))
-        #expect(vm.state == .rejected(message: ReasonCopy.text(for: .tooFar)))
+        #expect(vm.state == .rejected(banner: ReasonCopy.banner(reason: .tooFar, label: "0713", trainHere: nil, nearestStationName: nil)))
 
         let key1 = try key(in: #require(await catchBodies(first.requests).first))
         let key2 = try key(in: #require(await catchBodies(second.requests).first))

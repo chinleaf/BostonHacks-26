@@ -143,6 +143,9 @@ struct CatchResult: Codable, Equatable, Sendable {
     let stationName: String?
     let serverTs: Date
     let replay: Bool
+    /// Rejects with UNKNOWN_CAR, NOT_RUNNING or TOO_FAR only, and absent until B8 ships (contract/api.md).
+    var nearestStationId: String? = nil
+    var trainHere: Bool? = nil
 }
 
 struct Me: Codable, Equatable, Sendable {

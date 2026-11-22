@@ -13,7 +13,9 @@ private func jsonNames(in dir: URL) -> [String] {
     return files.filter { $0.hasSuffix(".json") }.sorted()
 }
 
+private let variantsDir = contractDir.appendingPathComponent("variants")
 private let exampleFiles = jsonNames(in: contractDir)
+private let variantFiles = jsonNames(in: variantsDir)
 private let exampleNames = exampleFiles.map { String($0.dropLast(".json".count)) }
 
 private func contractData(_ name: String) throws -> Data {
@@ -80,8 +82,23 @@ struct ContractTests {
         #expect(mock == contract, "\(file) differs from contract/examples/\(file)")
     }
 
-    @Test func mocksFolderHasExactlyTheContractExamples() {
-        #expect(Set(jsonNames(in: mocksDir)) == Set(exampleFiles))
+    @Test(arguments: variantFiles)
+    func variantMocksAreByteIdenticalToContract(file: String) throws {
+        let mock = try Data(contentsOf: mocksDir.appendingPathComponent(file))
+        let contract = try Data(contentsOf: variantsDir.appendingPathComponent(file))
+        #expect(mock == contract, "\(file) differs from contract/examples/variants/\(file)")
+    }
+
+    @Test func variantsDecodeAsCatchResults() throws {
+        #expect(!variantFiles.isEmpty)
+        for file in variantFiles {
+            let data = try Data(contentsOf: variantsDir.appendingPathComponent(file))
+            _ = try TDexJSON.decoder.decode(CatchResult.self, from: data)
+        }
+    }
+
+    @Test func mocksFolderHasExactlyTheContractExamplesAndVariants() {
+        #expect(Set(jsonNames(in: mocksDir)) == Set(exampleFiles).union(variantFiles))
         #expect(!exampleFiles.isEmpty)
     }
 
