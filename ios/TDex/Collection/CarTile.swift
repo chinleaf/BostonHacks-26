@@ -33,58 +33,36 @@ struct TierBadge: View {
 
 // MARK: - Car tile
 
-/// Everything a tile shows, as plain strings, so tests can check it without rendering UI.
-struct CarTileDisplayModel: Equatable {
-    /// The car number. Nil for an uncaught car: its number is never shown.
-    let title: String?
-    let badgeText: String
-    let accessibilityLabel: String
-    let showsSilhouette: Bool
-
-    /// Every string the tile can put on screen or hand to VoiceOver.
-    var allStrings: [String] {
-        [title, badgeText, accessibilityLabel].compactMap { $0 }
-    }
-}
-
+/// A found car: a band in the line's color with "No. 01", then the car number, then "Nov 21 • 4 rides".
 struct CarTile: View {
-    let car: Dex.Car
-
-    static func displayModel(for car: Dex.Car) -> CarTileDisplayModel {
-        let badge = TierBadge.text(for: car.tier)
-        if car.caught {
-            return CarTileDisplayModel(
-                title: car.label,
-                badgeText: badge,
-                accessibilityLabel: "Car \(car.label), \(badge)",
-                showsSilhouette: false)
-        }
-        return CarTileDisplayModel(
-            title: nil,
-            badgeText: badge,
-            accessibilityLabel: "Uncaught \(badge.lowercased()) car",
-            showsSilhouette: true)
-    }
+    let found: FoundCar
+    let line: Line
 
     var body: some View {
-        let model = Self.displayModel(for: car)
-        VStack(spacing: 6) {
-            if let title = model.title {
-                Text(title)
-                    .font(.title3.monospacedDigit().weight(.bold))
-            } else {
-                Image(systemName: "tram.fill")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .opacity(0.35)
+        VStack(spacing: 0) {
+            HStack {
+                Image(systemName: "tram.fill").font(.caption2)
+                Spacer(minLength: 4)
+                Text(found.numberText).font(.caption2.bold().monospacedDigit())
             }
-            TierBadge(tier: car.tier)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(line.mapColor)
+
+            VStack(spacing: 2) {
+                Text(found.car.label)
+                    .font(.system(size: 22, weight: .bold, design: .monospaced))
+                if let detail = found.detailText {
+                    Text(detail).font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
         }
-        .frame(maxWidth: .infinity, minHeight: 72)
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.12)))
+        .background(.white)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(model.accessibilityLabel)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel("\(found.numberText), car \(found.car.label)\(found.detailText.map { ", \($0)" } ?? "")")
     }
 }

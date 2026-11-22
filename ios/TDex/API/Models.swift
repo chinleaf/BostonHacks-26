@@ -143,6 +143,9 @@ struct CatchResult: Codable, Equatable, Sendable {
     let stationName: String?
     let serverTs: Date
     let replay: Bool
+    /// Rejects with UNKNOWN_CAR, NOT_RUNNING or TOO_FAR only, and absent until B8 ships (contract/api.md).
+    var nearestStationId: String? = nil
+    var trainHere: Bool? = nil
 }
 
 struct Me: Codable, Equatable, Sendable {
@@ -175,6 +178,8 @@ struct Dex: Codable, Equatable, Sendable {
         let tierProvisional: Bool
         let caught: Bool
         let timesRidden: Int?
+        /// The most recent accepted catch of this car. Optional in the contract (requested for C11, absent until D ships it).
+        var lastRiddenAt: Date? = nil
     }
     let line: Line
     let totalCount: Int
@@ -217,6 +222,8 @@ struct Leaderboard: Codable, Equatable, Sendable {
     let windowStart: Date?
     let entries: [Row]
     let me: MeRow
+    /// Users with points in the window. Optional in the contract (absent until D8 ships).
+    var players: Int? = nil
 }
 
 struct Health: Codable, Equatable, Sendable {

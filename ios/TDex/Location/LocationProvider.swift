@@ -28,7 +28,9 @@ struct Fix: Equatable, Sendable {
 
 enum FixPolicy {
     static let maxAccuracy: Double = 150           // metres
-    static let preferBetterFor: TimeInterval = 600  // 10 min, the same as the server's FIX_MAX_AGE
+    /// How long a better, older fix may outrank a newer, worse one. Short on purpose: on a moving train a
+    /// 10-minute-old fix is the wrong place, and the server only accepts a fix up to 10 minutes old anyway.
+    static let preferBetterFor: TimeInterval = 30
 
     /// Decides which fix to keep. The first rule that applies wins.
     static func choose(current: Fix?, candidate: Fix, now: Date) -> Fix? {
@@ -40,7 +42,7 @@ enum FixPolicy {
         if candidate.timestamp <= current.timestamp { return current }
         // 4. A newer fix that is as good or better wins.
         if candidate.horizontalAccuracy <= current.horizontalAccuracy { return candidate }
-        // 5. The better fix is over 10 min old, so a worse fresh one replaces it (strictly greater).
+        // 5. The better fix is over 30 s old, so a worse fresh one replaces it (strictly greater).
         if now.timeIntervalSince(current.timestamp) > preferBetterFor { return candidate }
         // 6. Otherwise keep the better, older fix.
         return current
@@ -94,6 +96,8 @@ final class LocationProvider: NSObject {
         manager.desiredAccuracy = kCLLocationAccuracyBest
         // iOS pauses updates underground and won't resume them on its own.
         manager.pausesLocationUpdatesAutomatically = false
+        manager.activityType = .otherNavigation   // a vehicle: don't let iOS throttle updates as if stationary
+        manager.distanceFilter = kCLDistanceFilterNone
         if access == .notDetermined { manager.requestWhenInUseAuthorization() }
         startUpdatesIfAllowed()
     }

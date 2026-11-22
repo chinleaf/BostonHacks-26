@@ -1,7 +1,7 @@
 import Foundation
 
 enum MockRoute: Hashable, Sendable {
-    case authApple, authDev, postCatch, me, health
+    case authApple, authDev, postCatch, me, meStations, health
     case dex(line: String), car, leaderboard(window: String, metric: String)
 }
 
@@ -24,10 +24,13 @@ actor MockTransport: Transport {
         .authDev: "auth_token",
         .postCatch: "catch_accepted",
         .me: "me",
+        .meStations: "me_stations",
         .health: "health",
         .dex(line: "red"): "dex_red",
         .car: "car_detail",
         .leaderboard(window: "day", metric: "coins"): "leaderboard_day_coins",
+        // The app only asks for all/coins now; the demo mock serves the same example body for it.
+        .leaderboard(window: "all", metric: "coins"): "leaderboard_day_coins",
     ]
 
     /// HTTP status per example, from contract/api.md. Anything not listed is 200.
@@ -86,6 +89,7 @@ actor MockTransport: Transport {
         case ("POST", "/auth/dev"): return .authDev
         case ("POST", "/catch"): return .postCatch
         case ("GET", "/me"): return .me
+        case ("GET", "/me/stations"): return .meStations
         case ("GET", "/health"): return .health
         case ("GET", "/dex"): return .dex(line: query["line"] ?? "")
         case ("GET", "/leaderboard"):

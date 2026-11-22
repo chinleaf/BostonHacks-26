@@ -1,30 +1,12 @@
 import SwiftUI
 
-enum AppTab: String, CaseIterable, Identifiable {
-    case catchCar, dex, leaderboard          // `catch` is a keyword
-    var id: Self { self }
-    var title: String {
-        switch self {
-        case .catchCar: "Catch"
-        case .dex: "Dex"
-        case .leaderboard: "Leaderboard"
-        }
-    }
-    var systemImage: String {
-        switch self {
-        case .catchCar: "tram.fill"
-        case .dex: "square.grid.3x3.fill"
-        case .leaderboard: "list.number"
-        }
-    }
-}
-
 struct RootTabView: View {
     @Environment(LocationProvider.self) private var location
-    @State private var selection: AppTab = .catchCar
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
-        TabView(selection: $selection) {
+        @Bindable var router = router
+        TabView(selection: $router.selectedTab) {
             ForEach(AppTab.allCases) { tab in
                 content(for: tab)
                     .tabItem { Label(tab.title, systemImage: tab.systemImage) }
@@ -37,9 +19,9 @@ struct RootTabView: View {
     @ViewBuilder
     private func content(for tab: AppTab) -> some View {
         switch tab {
-        case .catchCar: CatchRootView()
-        case .dex: DexRootView()                 // D's seam view, used as-is
-        case .leaderboard: LeaderboardRootView() // D's seam view, used as-is
+        case .map: MapRootView()
+        case .tdex: DexRootView()                // restyled in C11
+        case .leaderboard: LeaderboardRootView() // restyled in C12
         }
     }
 }
