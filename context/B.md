@@ -131,3 +131,22 @@ Up Next: B6 live run with Mohamed and C5, then B7 threshold review
 - Proof on this machine with a throwaway prod DB: import 1 inserted 45 of 50 observations (5 pre-seeded duplicates), A1 → first_seen 10:00 tier rare, A2 → first_seen 11:00 tier epic kept, A3 inserted; import 2 inserted 0 everywhere and counts plus a cars checksum were identical; red-proof without ON CONFLICT hit a unique violation and rolled back. Throwaway DB, volume, env and dev seed rows removed.
 
 Up Next: B6c run on Mohamed's Mac with A and C5
+
+### 2026-11-22 (hour ~22): B8 station context on catch responses
+
+- Landed on `wl/b-catch` (contains E1 `a081e01` via the merge of `origin/main`): `UNKNOWN_CAR`, `NOT_RUNNING` and `TOO_FAR` rejects carry `nearest_station_id` and `train_here`, appended after `replay` exactly as E1's variants show; every other response omits them. Pure `station_context()` in `verify.py` (fix validity = the STALE_LOCATION rules, nearest parent, radius guard, `STOPPED_AT`/`INCOMING_AT` at that station or a 1-hop neighbor within `[fix_ts - WINDOW_BEFORE_FIX, now]`). `verify()`'s body is unchanged; its radius line is repeated in `_radius()` and a test proves both give the same accept/reject boundary. Accepted responses keep `station_id` (tested, unchanged).
+- Deviations from the plan's file list, both needed: `store.py` gets `fetch_nearby_observations()` (the frozen `FeedReader` has no "trains at a station" query, and `UNKNOWN_CAR` has no car for `trains_with_car`), and migration `200_catch_station_context.sql` stores the two values so a retry is byte-identical.
+- `current_status` in A's recorded hour: exactly `STOPPED_AT`, `INCOMING_AT`, `IN_TRANSIT_TO`, no nulls.
+- Tests: `make test-B` 226 passed (207 before), `make test` 382. Red-proofs: no window, no radius guard, context for every reason, and recomputing instead of storing each fail their tests; restored, pass.
+- Live (dev DB, TestClient with a real StationIndexImpl from seeded rows and a feed clocked at DB now()): unknown car at LIVE_A with a stopped train → `train_here: true`; at LIVE_B (3 km away) → `false`; both stored; seed cleaned up.
+- Deferred: the same two curls on production after B6c; the "player's nearest station" label for accepted catches (team decision) still needs its own prompt, since B8 keeps `verify()` frozen.
+
+Up Next: B6c / B7
+
+### 2026-11-22 (hour ~22): B6bc runbook backfills cars before rarity and uses real /health
+
+- `deploy/run.sh jobs` (new subcommand, cutover step 6): against the production DB, with `run.sh`'s own `deploy/.env` and `DATABASE_URL`, it runs A's `python -m app.feed.backfill_cars`, then `python -m app.rarity.job`, then prints tier counts per line. Both of A's modules are called unchanged; both are idempotent (backfill only adds missing cars and only moves `first_seen` earlier; rarity recomputes the same tiers, only `tier_computed_at` advances). `jobs` needs only `PROD_DB_PASSWORD`; the server path still requires `JWT_SECRET` and `MBTA_API_KEY`. The venv is found under `bin/` or `Scripts/`.
+- README: step 6 is `deploy/run.sh jobs`; step 1 checks A6's real `/health` (`snapshot_age_s` < 15) as "API consuming", and keeps `verify.sh` as the proof rows land. Order of steps 1–5 and 7 unchanged.
+- Proof on a throwaway prod DB: car A9 only in `car_observations`; step 6 inserted its `cars` row and tiered it, 0 observed cars without a row, 0 null `tier_computed_at`; a second run inserted 0 with identical counts. Red-proof: rarity alone left A9 with no row (25 orphan observations); the full step 6 fixed it. Cleaned up.
+
+Up Next: B6c live run on Mohamed's Mac

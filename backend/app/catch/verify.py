@@ -8,6 +8,7 @@ method: one snapshot_age_s() and one trains_with_car() call; train_history is ne
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
 
 from app.catch import thresholds as T
@@ -156,3 +157,55 @@ def verify(req: CatchRequest, feed: FeedReader, stations: StationIndex,
         station_id=_station_id(match, stations),
         min_distance_m=min_distance_m,
     )
+
+
+# --- B8: station context for the app's "No T nearby" vs "Car invalid" ----------------------
+
+# Reasons whose rejects carry nearest_station_id and train_here (contract/api.md, E1).
+CONTEXT_REASONS = frozenset({ReasonCode.UNKNOWN_CAR, ReasonCode.NOT_RUNNING, ReasonCode.TOO_FAR})
+# A train "here" is stopped at or pulling into a station; IN_TRANSIT_TO is between stations.
+TRAIN_HERE_STATUSES = frozenset({"STOPPED_AT", "INCOMING_AT"})
+
+
+@dataclass(frozen=True)
+class StationContext:
+    nearest_station_id: str | None
+    train_here: bool
+
+
+def _radius(req: CatchRequest) -> float:
+    """verify()'s TOO_FAR radius. verify() keeps its own copy of this line (its body is
+    frozen by B8); test_radius_helper_matches_verify proves the two agree."""
+    return min(max(T.RADIUS_M, T.ACCURACY_MULT * req.accuracy_m), T.ACCURACY_MULT * T.RADIUS_M)
+
+
+def fix_is_valid(req: CatchRequest, now: datetime) -> bool:
+    """The STALE_LOCATION rules: not older than FIX_MAX_AGE, not further ahead than FIX_MAX_FUTURE."""
+    return not (now - req.fix_ts > T.FIX_MAX_AGE or req.fix_ts - now > T.FIX_MAX_FUTURE)
+
+
+def station_context(req: CatchRequest, stations: StationIndex,
+                    nearby: list[TrainObservation], now: datetime) -> StationContext | None:
+    """Nearest parent station to the fix, and whether a train is at it or a neighbor.
+
+    Pure. `nearby` is every observation the caller found at those stations; this function
+    applies the window, status and station rules itself. None when the fix is invalid.
+    """
+    if not fix_is_valid(req, now):
+        return None
+    p = stations.nearest(req.lat, req.lon)
+    if p is None:
+        return StationContext(None, False)
+    # Same guard as verify()'s station rule: a fix far off the line never sees "train here".
+    if haversine_m(req.lat, req.lon, p.lat, p.lon) > _radius(req):
+        return StationContext(p.stop_id, False)
+    near = stations.neighbors(p.stop_id, T.STATION_HOPS)
+    start = req.fix_ts - T.WINDOW_BEFORE_FIX
+    train_here = any(
+        start <= o.ts <= now
+        and o.current_status in TRAIN_HERE_STATUSES
+        and o.stop_id is not None
+        and stations.parent_of(o.stop_id) in near
+        for o in nearby
+    )
+    return StationContext(p.stop_id, train_here)

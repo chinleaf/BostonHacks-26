@@ -36,10 +36,11 @@ select k.label,
        k.tier,
        k.tier_provisional,
        r.rides is not null as caught,
-       r.rides as times_ridden
+       r.rides as times_ridden,
+       r.last_ridden_at
   from cars k
   left join (
-        select c.car_label, count(*)::int as rides
+        select c.car_label, count(*)::int as rides, max(c.server_ts) as last_ridden_at
           from catches c
          where c.user_id = %(user_id)s and c.verdict = 'accepted'
          group by c.car_label
@@ -107,6 +108,8 @@ async def fetch_dex(conn: psycopg.AsyncConnection, user_id: int, line: Line) -> 
             "tier_provisional": r["tier_provisional"],
             "caught": r["caught"],
             "times_ridden": r["times_ridden"],  # None when uncaught: no ride stats
+            # Optional (C11): server_ts of the caller's latest accepted catch; None when uncaught.
+            "last_ridden_at": iso_z(r["last_ridden_at"]) if r["last_ridden_at"] else None,
         }
         for r in rows
     ]
