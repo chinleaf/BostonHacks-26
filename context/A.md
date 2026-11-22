@@ -403,3 +403,169 @@ Commit: `A4b: seed test checks migration 101 in a rolled-back transaction` (hash
 - **Human decision before the demo:** brand-new cars rank as the rarest on their line.
 
 Up Next: A6 — feed health.
+
+## M1 post-merge checks (run on merged `main`, 2026-11-21, ~18:36 ET)
+
+- Full suite: 307 passed.
+- A real `/auth/dev` → `POST /catch` through the embedded `LiveFeed`, with car 1512 at its
+  train's position: **accepted** at `place-sbmnl` (Stony Brook), `tier_at_catch` uncommon, and
+  ledger `catch 20` + `discovery 40` = 60 coins. The same car from Medford got `TOO_FAR`, with
+  no ledger rows.
+- The API as the single writer (`FEED_EMBEDDED=1 FEED_WRITE=1`) on Windows: +523 rows in 60 s,
+  `max(ts)` lag 3 s, rarity schedule started, no errors.
+- A local logger was restarted in a Terminal tab at ~18:41 ET, with `JWT_SECRET` set in `.env`.
+
+## A6 — real /health from snapshot and DB (2026-11-21, ~19:10 ET)
+
+Commit: `A6: real /health from snapshot and DB` (hash in `git log`).
+
+### What landed
+- `app/feed/router.py`: `GET /health`, async, no auth. It returns exactly `health.json`'s 5 keys
+  in order:
+  - `snapshot_age_s` = `round(min(feed.snapshot_age_s(), 86400.0), 1)`, always a float.
+  - `last_event_at`: from the snapshot, `YYYY-MM-DDTHH:MM:SSZ`, fraction truncated, or `null`.
+  - `cars_in_snapshot`: from the snapshot, or `0`.
+  - `observations_last_5m`: **counted in the DB**, `ts > now − 5 min and ts <= now`, with
+    `now = feed.now()`, so replay never counts rows from the future.
+  - `replay` = `feed.is_replay()`.
+- It works with any `FeedReader`: the snapshot is read with `getattr(feed, "snapshot", None)`
+  (the A2b lesson). `FixtureFeed` and protocol-only fakes get `cars_in_snapshot 0` and
+  `last_event_at null`.
+- The DB connection is opened inside the handler (D's `asynccontextmanager(get_conn)` pattern).
+  A `psycopg.Error` (including `PoolTimeout`) → 503 `DB_UNAVAILABLE`, logging only the type and
+  sqlstate. The router no longer imports `serve_example`.
+- **Cap decision:** an infinite age (no feed in this process) is reported as **86400.0** (one
+  day). JSON has no Infinity, Starlette's `JSONResponse` refuses it, and C decodes the field as a
+  non-optional `Double`. Anything over 60 already means `FEED_STALE`.
+
+### Tests
+5 in `tests/feed/test_health.py`, all red-proofed:
+- age forced to 0.0 → `0.0 > 60`
+- count from the snapshot → `12 == 3`
+- `feed.snapshot` read directly → `AttributeError`
+- no cap → `ValueError: Out of range float values ... inf`
+- an extra key, or the count as a string → fails
+
+The full suite passed twice in a row on the same test DB: 312 passed both times.
+
+### Live (local dev DB; the API was the only writer)
+- The human stopped the logger at 23:59:33Z (last row 23:59:29Z). The API came up at 00:01:01Z.
+- Healthy: `/health` gave age 0.0 → 0.9 and 268 cars, with `observations_last_5m` 2421 → 2454
+  (+30 s). Each equalled a direct SQL `count(*)` with `now()`.
+- Consumer killed at 00:01:36Z. At +70 s: `snapshot_age_s` 71.0, `last_event_at` frozen at
+  00:01:35Z, and `observations_last_5m` down to 1707. `POST /catch` (car 0750) → **503
+  FEED_STALE**, with `catches` unchanged at 2. Clean shutdown, no tracebacks.
+- The logger was restarted and verified (53111 → 53390 in 30 s, lag 2 s). Data gaps:
+  23:59:29Z → 00:01:01Z, and 00:01:33Z → ~00:03:58Z.
+
+### Deferred checks
+- A7: `FixtureFeed`'s `/health` fields (`cars_in_snapshot` and `last_event_at` are 0/null for
+  now); the moving replay clock; `FEED_MODE=replay`; running the backfill after the fixture import.
+- B6's single-writer handoff and its fixture invariants.
+- The host logger (A1 6b).
+- The new-car rarity decision (a brand-new car ranks Legendary; null tier until the next hourly run).
+
+Up Next: A7 — demo replay mode.
+
+## A7 — time-shifted demo replay on its own database (2026-11-21, ~19:30 ET)
+
+Commit: `A7: time-shifted demo replay on its own database` (hash in `git log`).
+
+### What landed
+- `app/feed/fixture.py`: `ReplayFeed(path, replay_at, wall=utc_now)`, plus
+  `prepare_replay(conninfo, fixture)` / the CLI `prepare-replay`. `FixtureFeed` is unchanged
+  (B6a builds it directly and relies on its clock staying frozen at `at`).
+- `app/feed/__init__.py`: `start()` with `FEED_MODE=replay` → `_start_replay()`. It installs a
+  `ReplayFeed` and starts **no** stream consumer and **no** rarity schedule.
+- `app/feed/router.py`: `/health` counts `observations_last_5m` over
+  `getattr(feed, "recorded_now", feed.now)()`, because the `tdex_replay` rows are in fixture time.
+  `ReplayFeed.snapshot` gives `cars_in_snapshot` (the fixture-time last 60 s) and
+  `last_event_at` (shifted), which closes A6's deferred replay fields.
+
+### Decision: time-shifted replay (a deliberate deviation from the plan's wording)
+- The plan's clock, `now()` = `REPLAY_AT` + wall time since start, would put the server ~3 h in
+  the past. C's app sends the phone's real `CLLocation.timestamp` as `fix_ts`, and B rejects
+  `fix_ts - now > 60 s` as `STALE_LOCATION`, so every app catch would fail.
+- So `now()` is **real UTC**, and every recorded observation is shifted by
+  `offset = wall at start − REPLAY_AT`. Internally `recorded_now() = wall − offset`, which is the
+  same "REPLAY_AT + elapsed", in fixture time.
+- B, C and D work unchanged. Nothing returned is ever later than `now()`.
+- **Playable length** = `header end − REPLAY_AT`. With `REPLAY_AT=2026-11-21T21:14:00Z` that's
+  **28.0 min**. After the end, `snapshot_age_s` = seconds past the end, so ~60 s later `/catch`
+  honestly answers `FEED_STALE`.
+
+### Refusal rules (the API never comes up)
+- `FEED_MODE=replay` with `FEED_EMBEDDED=1` or `FEED_WRITE=1`: replay has no stream and no writer.
+- `REPLAY_FIXTURE` or `REPLAY_AT` is missing.
+- The `DATABASE_URL` dbname doesn't end in `_replay` (checked with `conninfo_to_dict`, before
+  connecting).
+- `select current_database()` doesn't end in `_replay` (second check).
+- `REPLAY_AT` is outside the fixture's `[start, end)`.
+
+Messages name the database, never the URL. `prepare-replay` also refuses non-`_replay` names.
+
+### Demo runbook
+1. **Prepare (idempotent; keeps earlier demo catches):** from `backend/`
+   `python -m app.feed.fixture prepare-replay --database-url postgresql://tdex:tdex@127.0.0.1:5432/tdex_replay`.
+   It creates the DB, migrates it (000/101/401), loads 23958 rows unshifted, backfills cars, and
+   tiers every car as of the recording's end.
+   Expect `database=tdex_replay observations=23958 cars=274 untiered=0 stations=409`.
+2. **Env** (on top of `.env`):
+   - `DATABASE_URL=postgresql://tdex:tdex@127.0.0.1:5432/tdex_replay`
+   - `FEED_MODE=replay`
+   - `REPLAY_FIXTURE=tests/fixtures/feed/obs_20261121_21.jsonl.gz`
+   - `REPLAY_AT=2026-11-21T21:14:00Z`
+   - `FEED_EMBEDDED=0`
+   - `FEED_WRITE=0`
+   - `DEV_AUTH=1`
+3. **Start the API:**
+   - **Linux/macOS:** `make run-api`.
+   - **Windows** (psycopg async needs a selector loop), from `backend/`, run:
+     ```
+     .venv/Scripts/python -c "import asyncio,uvicorn; asyncio.run(uvicorn.Server(uvicorn.Config('app.main:app',host='0.0.0.0',port=8000)).serve(), loop_factory=asyncio.SelectorEventLoop)"
+     ```
+   - The log line reads `replay mode: fixture=obs_20261121_21.jsonl.gz replay_at=... playable=28.0 min db=tdex_replay`.
+4. **`/health`:** `replay: true`, `snapshot_age_s: 0.0`, and `cars_in_snapshot` ~160–190, with
+   `last_event_at` moving with real time.
+5. **Good catch:** car 1406 is at Massachusetts Avenue (`orange-1406-masta`) about 28 s after
+   start (fixture 21:14:28Z).
+6. **Replay again:** restart the API; the offset is recomputed at start. For a clean
+   leaderboard, drop `tdex_replay` and run step 1 again.
+
+### Tests
+9 new in `tests/feed/test_replay.py`. The red-proofs:
+- name check removed → no refusal
+- writer/embedded check removed → no refusal
+- `recorded_now` frozen → `0 == 1`
+- window check removed → DID NOT RAISE
+- age always 0 → `0.0 > 60`
+- `FixtureFeed.now()` advancing → this test and `test_fixture.py` fail
+- backfill skipped → `UNKNOWN_CAR`
+- `is_replay` False → `False is True`
+- DB window on `now()` → `0 == 2771`
+
+The full suite passed twice in a row on the same test DB: 321 passed both times.
+
+### Live (local)
+- **Production baseline on `tdex`:** catches|ledger|users = 2|2|2.
+- **`prepare-replay`, run twice:** `observations=23958 cars=274 untiered=0 stations=409` both times.
+- **Replay against `tdex`:** startup refused (`RuntimeError ... refuses database 'tdex'`),
+  uvicorn exited with code 3, and nothing was served.
+- **Replay on `tdex_replay`:**
+  - `/health` gave `replay: true`, age 0.0, cars 163 → 182.
+  - `/auth/dev a7_demo`, then `POST /catch` 1406 with a real-now `fix_ts`: **accepted**,
+    `replay: true`, `station_id place-masta`, uncommon, 60 coins. `/me` coins = 60.
+  - The catch and its 2 ledger rows (`catch 20`, `discovery 40`) are in `tdex_replay`.
+- **Afterwards:** `tdex` is still 2|2|2, and the logger is undisturbed (lag 3 s).
+- **Cross-merge** (throwaway worktree: A7 + `origin/main` + `origin/wl/b-catch`): no conflicts.
+  The full suite passed twice (340, 340), and B6a (`test_invariants_fixture.py`) passed 19/19.
+
+### Deferred checks for M2
+- The real iOS app against replay (C): sign in, the banner shows, an accepted catch.
+- D's Dex and leaderboard against `tdex_replay`.
+- B6 production deploy: replay must never point at production. `deploy/run.sh` already forces
+  `FEED_MODE=live` and unsets `REPLAY_*`.
+- The host logger (A1 6b).
+- The new-car rarity decision.
+
+Up Next: M2 — merge A1–A7 into main (human).
