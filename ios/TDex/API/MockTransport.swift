@@ -29,6 +29,8 @@ actor MockTransport: Transport {
         .dex(line: "red"): "dex_red",
         .car: "car_detail",
         .leaderboard(window: "day", metric: "coins"): "leaderboard_day_coins",
+        // The app only asks for all/coins now; the demo mock serves the same example body for it.
+        .leaderboard(window: "all", metric: "coins"): "leaderboard_day_coins",
     ]
 
     /// HTTP status per example, from contract/api.md. Anything not listed is 200.

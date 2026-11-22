@@ -222,6 +222,8 @@ struct Leaderboard: Codable, Equatable, Sendable {
     let windowStart: Date?
     let entries: [Row]
     let me: MeRow
+    /// Users with points in the window. Optional in the contract (absent until D8 ships).
+    var players: Int? = nil
 }
 
 struct Health: Codable, Equatable, Sendable {
