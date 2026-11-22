@@ -110,3 +110,30 @@ Up Next: a real accepted catch from the phone (see C5), then C's M2 items.
 - Landed: `backend/app/read/stations.py` replaces E0's stub (one SQL query: accepted, non-null `station_id`, grouped per station, `last_catch_at` desc then `station_id`); `backend/tests/read/test_me_stations.py` (10 tests on D's seed and fixtures).
 - **Deferred:** production check after deploy (`curl /me/stations` row count = `select count(distinct station_id) from catches where user_id = … and verdict = 'accepted'`).
 - Up Next: C9 (Map home and the new tab shell), on a Mac.
+
+## C9 — Map home and the three-tab shell
+- Hour: post-M1 (Nov 21, ~21:40 local) · commit `20e1088`
+- Landed: `AppRouter` + `AppTab` (Map, T-Dex, Leaderboard; the Catch tab is gone), `Map/` (`MapData` decodes the bundled `tdex_map.json`, `MapViewModel`, `MapRootView`, `StationMarker`, `TopBarView`), `APIClient.myStations()` and a `meStations` mock route. Points pill from `/me` (fixed `en_US_POSIX` grouping, "2,450 pts"), "% completed" ring from `/me/stations` (floored), trophy sets `.leaderboard`. A failed `/me` or `/me/stations` shows "—", never 0.
+- Tests: 9 `MapTests`, `ShellTests` updated. Red-proofs: round instead of floor, and a "0 pts" fallback, each turned `MapTests` red.
+- Line colors are the standard MBTA colors and the tab icons (`map.fill`, `square.grid.3x3.fill`, `trophy.fill`) are C's choice: the design artifact could not be read (it only loads "Loading…"), so nothing is compared to the artboards.
+- Known: the Red Line paths overlap near Braintree and Ashmont. That is in C7's exported data, not C9.
+
+## C10 — Catch card on the Map
+- Hour: post-M1 (Nov 21, ~22:20 local) · commit `3f8df7d`
+- Landed: `CatchCardView` (text field, Enter arms Confirm, Confirm, Retry), `CatchOutcomeViews` (red banner, success modal), `ReasonCopy.banner` (one row per reason, as in workloads/C.md), `CatchViewModel` (`setDigits`, `enter`, `canConfirm`, `newTotal` from a fresh `/me`), optional `nearest_station_id` and `train_here` on `CatchResult`, E1's three variant mocks with byte-match tests. `CatchRootView` and `CatchPadView` deleted.
+- Tests: `MapCatchTests` (the 10-row banner table, Confirm disabled until Enter, coins from the response, `New total` from `/me`, line-only chip with no `station_id`), variant byte-match and decode tests, `CatchTests` adapted. 152 passed, 0 failed, 1 skipped on `409a656` (the branch merged with `origin/main`). Red-proofs: swapped `train_here` branches, hard-coded coins, a locally computed new total, Confirm without Enter: each turned `MapCatchTests` red.
+- Simulator on mocks, all confirmed by the human: success modal (+120, "Car #1704 logged", "Red Line • Park Street", "New total: 0 pts"), "No T nearby" banner, "Car invalid" banner with the red outline.
+- **Live on production (B6c, Nov 22 ~03:10 UTC), run from the iPhone 17 simulator through the tunnel:**
+  - `9999` → "Car invalid"; `catches` id 3, `UNKNOWN_CAR`, no ledger row.
+  - `0702` with the simulator's location far away (San Francisco default) → `TOO_FAR`; `catches` id 4, no ledger row.
+  - `0702` with the simulator location set (`simctl location set`) to the car's last logged position → **accepted**; `catches` id 5, station `place-bmmnl`, tier `common`, ledger `catch=10, discovery=20`; `/me` coins 30 = ledger sum 30 (`deploy/verify.sh damian` ended OK).
+  - **This was a simulated-location catch from the simulator, not a ride.** The server ignores the simulated flag today (README, "What it doesn't stop"). A catch on a real train from a real phone is still open.
+- Production does not send the optional B8 fields yet, so rejects show "Car invalid" (the fallback), never "No T nearby".
+- **Blocked on hardware:** the human's iPhone runs iOS 27.0 and Xcode is 26.6, so `devicectl` reports `connected (no DDI)` and Xcode cannot mount the developer disk image. A phone run needs an Xcode that supports the phone's iOS, or another device.
+- **Not committed on purpose:** the scheme's `-baseURL https://<tunnel>.trycloudflare.com` launch argument (`TDex.xcscheme`). The tunnel URL changes on every `deploy/tunnel.sh` restart.
+- **Stashed:** C6 work in `stash@{0}` ("C6 WIP: auto-retry, replay banner, idle hint (pre-C9/C10)") and `c6_wip.patch` in the session scratchpad. Reapply onto the Map catch card.
+
+## C5 — production verification (update)
+- The C5 live path works: the app signs in and catches through the tunnel (see C10). Production `damian` rows: `users` 1, `catches` 5 (4 rejects, 1 accept).
+- **Still open:** a real train and a real phone; real `/me` decoding screenshot; 4-digit label check (`select length(label), count(*) from cars group by 1`); on-device underground check.
+- Up Next: C6 on the Map catch card, then C11 and C12.
