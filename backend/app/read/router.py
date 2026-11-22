@@ -13,8 +13,10 @@ from app.core.types import ApiError, Line
 from app.feed import get_feed
 from app.read import leaderboard as lb
 from app.read import queries
+from app.read.stations import router as stations_router
 
 router = APIRouter()
+router.include_router(stations_router)
 
 UNAUTHORIZED = ("UNAUTHORIZED", "Missing or invalid token")
 

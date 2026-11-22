@@ -35,6 +35,24 @@ def test_c_deny_excludes_collection():
     assert v("wl/c-ios-catch", "ios/TDex/Catch/CatchRootView.swift") == []
 
 
+def test_c_owns_stations_carve_out():
+    assert v("wl/c-ios-catch", "backend/app/read/stations.py") == []
+    assert v("wl/c-ios-catch", "backend/tests/read/test_me_stations.py") == []
+
+
+def test_c_may_not_touch_rest_of_read():
+    assert v("wl/c-ios-catch", "backend/app/read/router.py") != []
+
+
+def test_d_may_not_touch_stations_carve_out():
+    assert v("wl/d-collection", "backend/app/read/stations.py") != []
+    assert v("wl/d-collection", "backend/tests/read/test_me_stations.py") != []
+
+
+def test_d_still_owns_rest_of_read():
+    assert v("wl/d-collection", "backend/app/read/queries.py") == []
+
+
 def test_b_migration_range_and_frozen():
     assert v("wl/b-catch", "backend/migrations/200_x.sql") == []
     assert v("wl/b-catch", "backend/migrations/000_schema.sql") != []

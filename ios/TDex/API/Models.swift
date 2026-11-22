@@ -156,6 +156,17 @@ struct Me: Codable, Equatable, Sendable {
     let rankAll: Int?
 }
 
+/// GET /me/stations (E0 seam; C8/C9 build on it).
+struct MeStations: Codable, Equatable, Sendable {
+    struct Station: Codable, Equatable, Sendable {
+        let stationId: String
+        let catches: Int
+        let carsDiscovered: Int
+        let lastCatchAt: Date
+    }
+    let stations: [Station]
+}
+
 struct Dex: Codable, Equatable, Sendable {
     struct Car: Codable, Equatable, Sendable {
         let label: String
