@@ -2,7 +2,7 @@
 
 Branch `wl/d-collection`, created from `main` after M0.
 
-**Owns:** `backend/app/read/**`, `backend/tests/read/**`, `backend/tests/fixtures/seed/**`, `backend/migrations/4??_*.sql`, `ios/TDex/Collection/**`, `README.md`, `context/D.md`.
+**Owns:** `backend/app/read/**` (except `read/stations.py`, which is C's; E0 adds one `include_router` line to D's `router.py` for it, so don't remove that line), `backend/tests/read/**` (except `test_me_stations.py`, C's), `backend/tests/fixtures/seed/**`, `backend/migrations/4??_*.sql`, `ios/TDex/Collection/**`, `ios/TDexTests/Collection/**`, `README.md`, `context/D.md`.
 
 **Provides:** `GET /me`, `GET /dex`, `GET /cars/{label}`, `GET /leaderboard`, the Dex and Leaderboard tabs, and the README and demo script.
 
@@ -17,6 +17,18 @@ Branch `wl/d-collection`, created from `main` after M0.
 D never edits B's or C's files, and never writes to `catches`, `coin_ledger` or `cars` outside its own test seeds.
 
 **The trap to avoid:** D's numbers must equal what B wrote. Rejected catches never count, and coins are always a ledger sum.
+
+**After E1:** `ios/TDex/Collection/**` and `ios/TDexTests/Collection/**` belong to C, which restyles T-Dex and Leaderboard to the T-Dex iOS design (C11, C12). D's D4 and D5 work stays as their starting point. D's remaining iOS duty is reviewing C11 and C12 against the design.
+
+---
+
+## D8 — `players` on `/leaderboard` (optional, about 15 minutes)
+
+**Files:** `app/read/leaderboard.py`, `tests/read/test_leaderboard.py`.
+
+**Decisions.** Add `players`: the count of users with at least one ledger row in the window. It's optional in the contract after E1. It's computed fresh, not from the 30 s top-50 cache, or the cache can't go stale on it.
+
+**Tests.** The seed's 3 users → `players == 3`. A user with no ledger rows isn't counted. Red-proof: count all `users`.
 
 ---
 
@@ -160,6 +172,7 @@ Your branch merges third. Then rebase onto `main` and run your deferred checks:
 **Honesty rule.** Every number in the README must be reproducible with a command printed next to it. No claims that aren't backed by one.
 
 **Done when** a teammate who didn't write the code runs the demo from the README alone, and you note the time it took.
+
 
 ## Deferred-check list to carry into M1
 

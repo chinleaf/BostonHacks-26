@@ -8,7 +8,7 @@ Precedence: `CLAUDE.md` > `workloads/<X>.md` > `context/<X>.md` > the prompt.
 
 An iOS app where MBTA subway riders "catch" train cars by typing the number printed inside the car. The server accepts a catch only if its own log of the MBTA V3 vehicles feed shows that car's train near the player's last GPS fix in the last few minutes. Accepted catches earn coins by rarity, fill a Dex, and rank players on a leaderboard. Full spec: https://claude.ai/artifact/TiQh18AJwBP1jDRTwibawK
 
-MVP only: sign in, catch, coins, Dex, leaderboard. No fog of war, quests, turf wars or costumes until after the demo.
+MVP only: sign in, catch, coins, Dex, leaderboard, built to the T-Dex iOS design after M1 (C7–C14, all C; see workloads/C.md). No fog of war, quests, turf wars or costumes until after the demo.
 
 ## Workloads, branches and ownership
 
@@ -18,8 +18,8 @@ Four people, four branches, no shared files after M0. A branch may only create o
 | --- | --- | --- |
 | A — feed and rarity | `wl/a-feed` | `backend/app/feed/**`, `backend/app/rarity/**`, `backend/tests/feed/**`, `backend/tests/rarity/**`, `backend/tests/fixtures/feed/**`, `backend/migrations/1??_*.sql`, `context/A.md` |
 | B — catch API and anti-cheat | `wl/b-catch` | `backend/app/auth/**`, `backend/app/catch/**`, `backend/tests/auth/**`, `backend/tests/catch/**`, `backend/migrations/2??_*.sql`, `deploy/**`, `context/B.md` |
-| C — iOS catch flow | `wl/c-ios-catch` | `ios/**` except `ios/TDex/Collection/**` and `ios/TDexTests/Collection/**`, `context/C.md` |
-| D — collection and leaderboard | `wl/d-collection` | `backend/app/read/**`, `backend/tests/read/**`, `backend/tests/fixtures/seed/**`, `backend/migrations/4??_*.sql`, `ios/TDex/Collection/**`, `ios/TDexTests/Collection/**`, `README.md`, `context/D.md` |
+| C — iOS app | `wl/c-ios-catch` | `ios/**` (Collection/ moved from D to C in E1); `backend/app/read/stations.py`; `backend/tests/read/test_me_stations.py`; `context/C.md` |
+| D — collection and leaderboard | `wl/d-collection` | `backend/app/read/**` except C's two stations files, `backend/tests/read/**`, `backend/tests/fixtures/seed/**`, `backend/migrations/4??_*.sql`, `README.md`, `context/D.md` |
 
 **Frozen after M0** (changed only at a merge point, by the merge captain, with everyone's agreement): `CLAUDE.md`, `CONTEXT.md`, `PROMPTING.md`, `workloads/**`, `OWNERSHIP.toml`, `Makefile`, `scripts/**`, `contract/**`, `docker-compose.yml`, `.env.example`, `.gitignore`, `backend/pyproject.toml`, `backend/app/__init__.py`, `backend/app/main.py`, `backend/app/core/**`, `backend/tests/__init__.py`, `backend/tests/fixtures/__init__.py`, `backend/tests/core/**`, `backend/migrations/000_schema.sql`, `backend/migrations/.gitkeep`, `LICENSE`. `OWNERSHIP.toml` must list every one of these under a `frozen` section, so `make ownership` never sees them as unowned.
 

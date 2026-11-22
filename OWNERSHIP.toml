@@ -53,8 +53,14 @@ allow = [
 ]
 
 [branches."wl/c-ios-catch"]
-allow = ["ios/**", "context/C.md"]
-deny = ["ios/TDex/Collection/**", "ios/TDexTests/Collection/**"]
+allow = [
+  "ios/**",
+  "context/C.md",
+  # E0: the stations map's backend endpoint, carved out of D's read/ folder.
+  "backend/app/read/stations.py",
+  "backend/tests/read/test_me_stations.py",
+]
+# E1: Collection/ moved from D to C, so C owns all of ios/**.
 
 [branches."wl/d-collection"]
 allow = [
@@ -62,8 +68,10 @@ allow = [
   "backend/tests/read/**",
   "backend/tests/fixtures/seed/**",
   "backend/migrations/4??_*.sql",
-  "ios/TDex/Collection/**",
-  "ios/TDexTests/Collection/**",
   "README.md",
   "context/D.md",
+]
+deny = [  # E0: C's stations carve-out
+  "backend/app/read/stations.py",
+  "backend/tests/read/test_me_stations.py",
 ]
