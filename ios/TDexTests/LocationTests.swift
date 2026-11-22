@@ -13,8 +13,8 @@ private func fix(_ accuracy: Double, at offset: TimeInterval, simulated: Bool = 
 struct FixPolicyTests {
     @Test func olderAccurateFixBeatsNewerInaccurate() {
         let current = fix(20, at: 0)
-        let candidate = fix(80, at: 120)
-        #expect(FixPolicy.choose(current: current, candidate: candidate, now: t0.addingTimeInterval(120)) == current)
+        let candidate = fix(80, at: 20)
+        #expect(FixPolicy.choose(current: current, candidate: candidate, now: t0.addingTimeInterval(20)) == current)
     }
 
     @Test func newerAsGoodOrBetterReplaces() {
@@ -25,14 +25,14 @@ struct FixPolicyTests {
         #expect(FixPolicy.choose(current: current, candidate: equal, now: t0.addingTimeInterval(120)) == equal)
     }
 
-    @Test func tenMinuteRule() {
+    @Test func thirtySecondRule() {
         let current = fix(20, at: 0)
-        // exactly 600 s: not "over", keep current
-        let at600 = fix(80, at: 600)
-        #expect(FixPolicy.choose(current: current, candidate: at600, now: t0.addingTimeInterval(600)) == current)
-        // 601 s: the better fix is over 10 min old, the worse fresh one replaces it
-        let at601 = fix(80, at: 601)
-        #expect(FixPolicy.choose(current: current, candidate: at601, now: t0.addingTimeInterval(601)) == at601)
+        // exactly 30 s: not "over", keep current
+        let at30 = fix(80, at: 30)
+        #expect(FixPolicy.choose(current: current, candidate: at30, now: t0.addingTimeInterval(30)) == current)
+        // 31 s: the better fix is over 30 s old, the worse fresh one replaces it
+        let at31 = fix(80, at: 31)
+        #expect(FixPolicy.choose(current: current, candidate: at31, now: t0.addingTimeInterval(31)) == at31)
     }
 
     @Test func over150NeverKept() {
@@ -55,8 +55,12 @@ struct LocationProviderTests {
         let provider = LocationProvider(manager: nil)
         let good = fix(20, at: 0)
         provider.ingest(good, now: t0)
-        provider.ingest(fix(80, at: 60), now: t0.addingTimeInterval(60))
+        provider.ingest(fix(80, at: 20), now: t0.addingTimeInterval(20))
         #expect(provider.lastGoodFix == good)
+        // Past 30 s the worse but fresher fix replaces it.
+        let fresher = fix(80, at: 40)
+        provider.ingest(fresher, now: t0.addingTimeInterval(40))
+        #expect(provider.lastGoodFix == fresher)
     }
 
     @Test func permissionGatesCatch() {

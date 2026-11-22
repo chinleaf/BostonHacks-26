@@ -12,11 +12,41 @@ enum Config {
         return url
     }
 
-    /// DEBUG builds read the launch argument `-baseURL https://<tunnel>.trycloudflare.com`, so a restarted
-    /// tunnel only needs a new launch argument, not a rebuild. Release builds always use the mocks until a fixed URL is set here.
+    /// What a DEBUG launch asked for: the live URL (if any), and whether the saved one must change.
+    enum BaseURLChoice: Equatable {
+        case live(String)      // use this URL, and save it
+        case mocks(clear: Bool) // use the mocks; `clear` drops any saved URL
+    }
+
+    /// `argument` is the launch argument `-baseURL`, `stored` the URL saved by an earlier launch.
+    /// An argument wins and is saved, so tapping the icon later keeps talking to the same server.
+    /// `-baseURL mock` goes back to the mocks and forgets the saved URL. With neither, the mocks.
+    static func resolve(argument: String?, stored: String?) -> BaseURLChoice {
+        let arg = argument?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let arg, arg.lowercased() == "mock" { return .mocks(clear: true) }
+        if let arg, !arg.isEmpty { return .live(arg) }
+        if let stored, liveBaseURL(from: stored) != nil { return .live(stored) }
+        return .mocks(clear: false)
+    }
+
+    private static let storedKey = "persistedBaseURL"
+
+    /// DEBUG builds read the launch argument `-baseURL https://<tunnel>.trycloudflare.com` once and remember it,
+    /// so a relaunch from the Home Screen stays on the same server. A restarted tunnel needs one new launch argument.
+    /// Release builds always use the mocks until a fixed URL is set here.
     static var requestedBaseURL: String? {
         #if DEBUG
-        UserDefaults.standard.string(forKey: "baseURL")
+        let defaults = UserDefaults.standard
+        let choice = resolve(argument: defaults.string(forKey: "baseURL"), stored: defaults.string(forKey: storedKey))
+        switch choice {
+        case .live(let raw):
+            // Only a valid URL is saved; an invalid argument still fails loudly in TDexApp.
+            if liveBaseURL(from: raw) != nil { defaults.set(raw, forKey: storedKey) }
+            return raw
+        case .mocks(let clear):
+            if clear { defaults.removeObject(forKey: storedKey) }
+            return nil
+        }
         #else
         nil
         #endif
