@@ -75,3 +75,21 @@ Up Next: C5 (point `LiveTransport` at B6's URL), then the post-merge checks belo
   - Every real car label is 4 digits: `select length(label), count(*) from cars group by 1`.
   - On-device underground check (fix age climbs while coordinates hold).
 - Up Next: C5
+
+## C7 — Map data export and bundle
+- Hour: post-M1 (Nov 21, ~21:15 local) · commit `6a3fce9`
+- Landed: `ios/tools/export_map.py` (stdlib only; `MBTA_API_KEY` optional), `ios/tools/test_export_map.py` (19 tests, `python -m unittest discover -s ios/tools`), generated `ios/TDex/Map/Data/tdex_map.json` (41.2 KB).
+- Counts: red 22, orange 20, blue 12, green 70 stations (118 total); paths red 10, orange 2, blue 4, green 26.
+- All 118 bundled IDs are parent IDs in `101_stations_seed.sql`; the 7 seed parents not bundled are the Mattapan line (excluded by the contract).
+- **Deferred:** the same ID check against production (`select distinct coalesce(parent_stop_id, stop_id) from stations`), from B's owner.
+
+## Merge — wl/c-ios-catch into main (human's request)
+- `f785154` merges C5 + C7 into `main` (on top of `0fc6261`, A8), locally, at the human's request; not pushed. `wl/c-ios-catch` fast-forwarded to it, so it now has E0.
+- Backend suite on merged `main`: 332 passed. iOS suite not run (Windows; needs a Mac).
+- Plan followed from here: `workloads/C (3).md` (the human's decision): C8, C9 Map home + tab shell, C10 catch card on the Map, C6 last.
+
+## C8 — GET /me/stations
+- Hour: post-M1 (Nov 21, ~21:45 local) · commit: see `git log --grep '^C8:'`
+- Landed: `backend/app/read/stations.py` replaces E0's stub (one SQL query: accepted, non-null `station_id`, grouped per station, `last_catch_at` desc then `station_id`); `backend/tests/read/test_me_stations.py` (10 tests on D's seed and fixtures).
+- **Deferred:** production check after deploy (`curl /me/stations` row count = `select count(distinct station_id) from catches where user_id = … and verdict = 'accepted'`).
+- Up Next: C9 (Map home and the new tab shell), on a Mac.
