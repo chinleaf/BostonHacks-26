@@ -2,7 +2,7 @@
 
 Branch `wl/d-collection`, created from `main` after M0.
 
-**Owns:** `backend/app/read/**`, `backend/tests/read/**`, `backend/tests/fixtures/seed/**`, `backend/migrations/4??_*.sql`, `ios/TDex/Collection/**`, `README.md`, `context/D.md`.
+**Owns:** `backend/app/read/**` (except `read/stations.py`, which is C's; E0 adds one `include_router` line to D's `router.py` for it, so don't remove that line), `backend/tests/read/**` (except `test_me_stations.py`, C's), `backend/tests/fixtures/seed/**`, `backend/migrations/4??_*.sql`, `ios/TDex/Collection/**`, `ios/TDexTests/Collection/**`, `README.md`, `context/D.md`.
 
 **Provides:** `GET /me`, `GET /dex`, `GET /cars/{label}`, `GET /leaderboard`, the Dex and Leaderboard tabs, and the README and demo script.
 
@@ -160,6 +160,7 @@ Your branch merges third. Then rebase onto `main` and run your deferred checks:
 **Honesty rule.** Every number in the README must be reproducible with a command printed next to it. No claims that aren't backed by one.
 
 **Done when** a teammate who didn't write the code runs the demo from the README alone, and you note the time it took.
+
 
 ## Deferred-check list to carry into M1
 

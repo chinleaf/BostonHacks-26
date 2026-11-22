@@ -1,4 +1,4 @@
-# Workload C — iOS catch flow
+# Workload C — iOS catch flow and stations map
 
 Branch `wl/c-ios-catch`, created from `main` after M0. C1 can start before M0, because B1 doesn't touch `ios/`.
 
@@ -167,6 +167,105 @@ Your branch merges last. Then rebase onto `main`, point `LiveTransport` at the U
 - The replay banner appears only when `replay` is true.
 
 **Live.** On a device, toggle airplane mode during a catch. B's production DB shows exactly one `catches` row for that key.
+
+---
+
+## Post-M1 addition: stations map (C owns all of it)
+
+**Priority rule.** C5, the first live catch, comes first:
+
+- Before C5 passes, work on the map only while waiting for B6 to deploy. Drop it the moment B6 is ready.
+- After C5 passes, finish C6's replay banner before C10.
+- If the live catch slips, the map is the first thing cut.
+
+**Paths.** `ios/**` is already C's. E0 also gives C two backend files: `backend/app/read/stations.py` and `backend/tests/read/test_me_stations.py`. Everything else under `backend/app/read/` stays D's, including the `include_router` line E0 adds to D's `router.py`.
+
+**Order.** The export first (no backend needed), then the endpoint (so production never serves E0's stub to a real map), then the map, then the sheet.
+
+## C7 — Map data export and bundle
+
+**Files:** `ios/tools/export_map.py`, `ios/TDex/Map/Data/tdex_map.json` (generated), `ios/tools/test_export_map.py`.
+
+**Decisions:**
+
+- **Dependencies.** Python 3 standard library only: `urllib`, `json`, `argparse`. Nothing to install. Run it as `MBTA_API_KEY=… python3 ios/tools/export_map.py --out ios/TDex/Map/Data/tdex_map.json`.
+- **Stations.**
+  - Fetch V3 `/stops?filter[route]=<route>` for Red, Orange, Blue and Green-B to Green-E.
+  - Keep parent stations only, `location_type == 1`, whose IDs look like `place-…`. If the response holds platforms instead, resolve each to its parent station.
+  - Merge across routes, so one entry per station, with `lines` as the contract's `Line` values. Green-B to Green-E are all Green. Mattapan is excluded.
+- **Lines.** Fetch `/shapes?filter[route]=<route>`, decode each encoded polyline, simplify with Douglas–Peucker at 10 m, drop exact duplicates, and round to 5 decimals. Target under 500 KB; report the size.
+- **Output.** Exactly `contract/map_data.md`. Refuse to write if any station has no lines or any line has no paths.
+
+**Tests** (stdlib `unittest`, with canned JSON):
+
+- Park Street appears once with Red and Green, even though it comes back under several routes. Red-proof: skip the merge and it appears twice.
+- Google's documented polyline example `_p~iF~ps|U_ulLnnqC_mqNvxq`@` decodes to (38.5, −120.2), (40.7, −120.95), (43.252, −126.453).
+- Simplification keeps each path's first and last points.
+
+**Live.**
+
+1. Run it against the real API and report station counts per line and the file size.
+2. Ask B's owner for the production query `select distinct coalesce(parent_stop_id, stop_id) from stations` (adjusted to however A stored parents; see `context/A.md`). Every bundled station ID must be in that list. Report any mismatch, since a mismatch would mean visits never light up on the map.
+
+## C8 — `GET /me/stations` (backend, in C's carve-out)
+
+**Files:** `backend/app/read/stations.py` (replaces E0's stub), `backend/tests/read/test_me_stations.py`.
+
+**Decisions:**
+
+- **Behaviour.** Exactly as `contract/api.md` and `me_stations.json` define it after E0. One row per `catches.station_id` with at least one **accepted** catch for the caller: `catches`, `cars_discovered` (distinct `car_label`), `last_catch_at`. Sorted by `last_catch_at` descending, skipping null `station_id`.
+- **Reuse, don't rebuild.** Use `auth.deps.current_user` and `core.db` the same way D's routes do. Read their code as the model, but import nothing from `app/catch` or `app/feed`.
+- **Setup.** Bring up the backend locally once: `make db-up`, `make migrate`, then `make test-D`, which runs `tests/read`. If that environment costs more than 20 minutes, stop and ask B's owner for help rather than working around it.
+
+**Tests:**
+
+- A station with accepted and rejected catches counts only the accepted ones. Red-proof: drop `verdict = 'accepted'`.
+- Another user's catches never appear. Red-proof: drop the user filter.
+- A null `station_id` is ignored.
+- No token → 401.
+
+**Live.** After deploy, for a user with real catches, the count of rows from `curl /me/stations` equals `select count(distinct station_id) from catches where user_id = … and verdict = 'accepted'` on production.
+
+## C9 — Map tab
+
+**Files:** `Map/MapRootView.swift`, `Map/MapViewModel.swift`, `Map/MapData.swift`, `Map/StationMarker.swift`, `Shell/RootTabView.swift` (add the tab), `API/APIClient.swift`, `API/Models.swift`, `API/MockTransport.swift`, `API/Mocks/me_stations.json` (if E0 didn't copy it), `ios/TDexTests/MapTests.swift`.
+
+**Decisions:**
+
+- **API.** Add `myStations()` to `APIClient`, additively, with no change to the signatures D uses. Add a `meStations` mock route.
+- **Map data.** `MapData` decodes the bundled file once and fails loudly in debug builds if it doesn't decode.
+- **Map view.** Use iOS 17 SwiftUI MapKit:
+  - `Map` with a `MapPolyline` per path, stroked in the line's color.
+  - An `Annotation` per station whose content is a `Button`.
+  - The initial camera frames the network, and `.mapCameraBounds` keeps panning around Greater Boston.
+- **Markers.**
+  - Colored by line; a multi-line station is neutral with a ring of its line colors.
+  - Visited stations are filled; unvisited ones are hollow.
+  - Each marker has an accessibility label like "Park Street, Red and Green lines, visited".
+- **Failure.** If `/me/stations` fails, the map still draws and shows "Couldn't load your visits". Never silently show everything as unvisited.
+
+**Tests:**
+
+- The bundle decodes, has 4 lines, and every station has at least one line.
+- Every `station_id` in `me_stations.json` exists in the bundle. Red-proof: a fake ID in a test copy makes the test fail.
+- Visited marking matches by ID. Red-proof: match by name and break it.
+- On a mock error, the banner shows and no station is marked visited.
+
+**Live.** In the simulator, check the lines, markers and mock visits. Then on production, the app's visited count equals C8's SQL count.
+
+## C10 — Station sheet
+
+**Files:** `Map/StationSheetView.swift`, `Map/MapViewModel.swift`, `ios/TDexTests/MapTests.swift`.
+
+**Decisions:**
+
+- A medium-detent sheet with the station name, line chips, and your catches, cars and last catch (as relative time).
+- An unvisited station says "Not caught here yet".
+- No live arrivals (A9 is optional and cut first).
+
+**Tests:** a visited station shows exactly its `me_stations.json` numbers. An unvisited one shows the empty state. Red-proof: fall back to another station's stats.
+
+**Live.** On a device, tap your real catch station: its numbers match `/me/stations`.
 
 ## Deferred-check list to carry into M1
 

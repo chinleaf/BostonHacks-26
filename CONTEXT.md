@@ -18,6 +18,7 @@
 - B1e: `tests/core` no longer byte-compares owner endpoints (`/health`, `/me`, `/dex`, `/cars`, `/leaderboard`, auth, catch); owners test their own shapes. Core keeps the 401s, 404, the 422 shape (via the handler, DB-free) and the contract files. Declare `current_user` **before** `get_conn` in every route so the 401s stay DB-free.
 - Example filenames follow S0: `car_detail.json`, `leaderboard_day_coins.json`, `error.json` (401), plus `error_not_found.json`, `error_validation.json`, `catch_request.json`.
 - The Makefile picks `.venv/Scripts` on Windows and `.venv/bin` elsewhere.
+- Post-M1: C owns the stations map (C7 export, C8 /me/stations in read/stations.py, C9 map, C10 sheet). Stations and lines bundled from MBTA; IDs checked against the stations table.
 
 ## Up Next
 

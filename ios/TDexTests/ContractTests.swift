@@ -35,6 +35,7 @@ private let models: [String: @Sendable (Data) throws -> Data] = {
         "catch_request": roundTrip(CatchRequest.self),
         "catch_accepted": roundTrip(CatchResult.self),
         "me": roundTrip(Me.self),
+        "me_stations": roundTrip(MeStations.self),
         "dex_red": roundTrip(Dex.self),
         "car_detail": roundTrip(CarDetail.self),
         "leaderboard_day_coins": roundTrip(Leaderboard.self),

@@ -1,0 +1,16 @@
+{
+  "stations": [
+    {
+      "station_id": "place-pktrm",
+      "catches": 3,
+      "cars_discovered": 2,
+      "last_catch_at": "2026-11-21T22:10:00Z"
+    },
+    {
+      "station_id": "place-dwnxg",
+      "catches": 1,
+      "cars_discovered": 1,
+      "last_catch_at": "2026-11-21T19:45:00Z"
+    }
+  ]
+}
