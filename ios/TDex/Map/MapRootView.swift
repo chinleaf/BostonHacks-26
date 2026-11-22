@@ -25,6 +25,10 @@ struct MapRootView: View {
     }
 
     var body: some View {
+        MapReader { proxy in content(proxy) }
+    }
+
+    private func content(_ proxy: MapProxy) -> some View {
         Map(initialPosition: .region(Self.downtown),
             bounds: MapCameraBounds(centerCoordinateBounds: Self.greaterBoston, minimumDistance: 800, maximumDistance: 90_000)) {
             UserAnnotation()
@@ -40,9 +44,28 @@ struct MapRootView: View {
                     }
                     .annotationTitles(.hidden)
                 }
+                // The label is its own annotation, so it is added and removed by the Map's content itself.
+                if let id = model.selectedStationID, let station = map.stations.first(where: { $0.id == id }) {
+                    Annotation(station.name, coordinate: station.coordinate, anchor: .bottom) {
+                        StationLabel(station: station, visited: model.isVisited(station))
+                            .fixedSize()
+                            .padding(.bottom, 10)  // clear of the dot
+                            .allowsHitTesting(false)
+                    }
+                    .annotationTitles(.hidden)
+                }
             }
         }
         .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
+        // Simultaneous, so it never competes with pan and pinch. The dots take no touches themselves: the tap is
+        // matched to the nearest station on screen, which is also a bigger target than the 9 pt dot.
+        .simultaneousGesture(SpatialTapGesture().onEnded { tap in
+            guard let map = model.map else { return }
+            let points = map.stations.compactMap { station in
+                proxy.convert(station.coordinate, to: .local).map { (id: station.id, point: $0) }
+            }
+            model.tap(at: tap.location, stationPoints: points)
+        })
         .safeAreaInset(edge: .top) {
             TopBarView(
                 pointsText: model.pointsText,

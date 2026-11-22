@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 
@@ -8,10 +9,35 @@ final class MapViewModel {
     /// nil until `/me/stations` answers, and again if it fails.
     private(set) var completedPercent: Int?
 
+    /// Station ids the player has visited. nil until `/me/stations` answers, and again if it fails.
+    private(set) var visitedStationIDs: Set<String>?
+    /// The station whose label is showing. One at a time; nil when none.
+    var selectedStationID: String?
+
     let map: MapData?
 
     init(map: MapData?) {
         self.map = map
+    }
+
+    /// nil when the visited list isn't known, so the label shows no status rather than a wrong one.
+    func isVisited(_ station: MapData.Station) -> Bool? {
+        visitedStationIDs.map { $0.contains(station.id) }
+    }
+
+    /// Tapping the showing station hides it; tapping another one switches to it.
+    func toggleSelection(_ id: String) {
+        selectedStationID = selectedStationID == id ? nil : id
+    }
+
+    /// A tap on the map: the nearest station within `radius` points is selected (or hidden if it is already showing);
+    /// a tap with none that close hides the label.
+    func tap(at point: CGPoint, stationPoints: [(id: String, point: CGPoint)], radius: CGFloat = 28) {
+        let nearest = stationPoints
+            .map { (id: $0.id, distance: hypot($0.point.x - point.x, $0.point.y - point.y)) }
+            .filter { $0.distance <= radius }
+            .min { $0.distance < $1.distance }
+        if let nearest { toggleSelection(nearest.id) } else { selectedStationID = nil }
     }
 
     var percentText: String { completedPercent.map { "\($0)%" } ?? "—" }
@@ -21,6 +47,7 @@ final class MapViewModel {
         async let stations = try? await client.myStations()
         let (meResult, stationsResult) = await (me, stations)
         pointsText = meResult.map { Self.pointsText(coins: $0.coins) } ?? "—"
+        visitedStationIDs = stationsResult.map { Set($0.stations.map(\.stationId)) }
         if let map, let stationsResult {
             completedPercent = Self.percent(visited: stationsResult, in: map)
         } else {

@@ -72,6 +72,44 @@ struct MapTests {
         #expect(model.pointsText != "—")
     }
 
+    @Test func selectionShowsOneLabelAtATime() {
+        let model = MapViewModel(map: map(stationCount: 3))
+        #expect(model.selectedStationID == nil)
+        model.toggleSelection("s0")
+        #expect(model.selectedStationID == "s0")
+        model.toggleSelection("s1")
+        #expect(model.selectedStationID == "s1")
+        model.toggleSelection("s1")
+        #expect(model.selectedStationID == nil)
+    }
+
+    @Test func tapPicksTheNearestStationWithinRadius() {
+        let model = MapViewModel(map: map(stationCount: 2))
+        let points = [(id: "a", point: CGPoint(x: 100, y: 100)), (id: "b", point: CGPoint(x: 120, y: 100))]
+        model.tap(at: CGPoint(x: 117, y: 102), stationPoints: points)
+        #expect(model.selectedStationID == "b")
+        model.tap(at: CGPoint(x: 117, y: 102), stationPoints: points)  // same station again hides it
+        #expect(model.selectedStationID == nil)
+        model.tap(at: CGPoint(x: 100, y: 100), stationPoints: points)
+        #expect(model.selectedStationID == "a")
+        model.tap(at: CGPoint(x: 300, y: 300), stationPoints: points)  // empty map hides it
+        #expect(model.selectedStationID == nil)
+    }
+
+    @Test func visitedStatusFollowsMeStationsAndIsUnknownOnFailure() async {
+        let data = map(stationCount: 2)
+        let model = MapViewModel(map: data)
+        #expect(model.isVisited(data.stations[0]) == nil)
+        await model.load(using: HTTPAPIClient.mock(MockTransport(overrides: [.meStations: .example("error")])))
+        #expect(model.isVisited(data.stations[0]) == nil)
+        await model.load(using: HTTPAPIClient.mock())
+        // The mock list names real stations, so these synthetic ids are not visited.
+        #expect(model.isVisited(data.stations[0]) == false)
+        let real = (try? MapData.loadBundled())?.stations ?? []
+        let hit = real.first { model.visitedStationIDs?.contains($0.id) == true }
+        #expect(hit.flatMap { model.isVisited($0) } == true)
+    }
+
     @Test func goodResponsesFillBothPills() async throws {
         let data = try MapData.loadBundled()
         let model = MapViewModel(map: data)
