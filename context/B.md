@@ -104,3 +104,30 @@ Up Next: B5 coins by tier
 - Deferred: accepted path through LiveFeed (M1), real Apple token (M1), FEED_STALE from a real stall (A6, then M1), B6 fixture invariants, `make test-C`.
 
 Up Next: M1 merge (B is merge captain), then B6
+
+### 2026-11-21 (hour ~13): B6a anti-cheat invariants on A3's recorded fixture
+
+- Landed on `wl/b-catch` (fast-forwarded to M1 `main`, `ba28bab`): `tests/catch/test_invariants_fixture.py`, tests only. It replays `obs_20261121_21.jsonl.gz` through `FixtureFeed(at=now)` with A4's real `StationIndexImpl.from_json()` (committed `stations.json`, no network or DB). All 5 `SCENARIOS.md` facts are hard-coded with their line numbers, and a test checks every field still appears in that fact's block. Covered: accept with platform→parent mapping (Orange and Green-D), the station rule alone (player at Mass Ave, train reported at Back Bay 729+ m away), TOO_FAR two stations on, inside versus outside the window before the fix, SAME_TRAIN (1550 after 1448), TOO_FAST (Reservoir to State in 2 min), FEED_STALE (age adapter 90 s), STALE_LOCATION, and an end-to-end `POST /catch` on `FixtureFeed` (accepted, `place-masta`, `replay: true`, ledger 40 + 80).
+- `k = 6`: a fix at Mass Ave 6 min after 1406 stopped there is TOO_FAR; at 5 min it still matches Back Bay by the station rule (B3's synthetic case was 5 min).
+- Real data didn't support invariant 1 as written for Orange: the fixture writes a row only on a stop or status change, and 1406 left Mass Ave 66 s after STOPPED_AT, so a fix at t + 1 min matches the 21:15:34 IN_TRANSIT_TO Back Bay row and the catch is stored at `place-bbsta`. The test pins that, with its precondition; the STOPPED_AT-time request proves `place-masta`. Green-D at t + 1 min is still stopped at Reservoir and maps as expected. Thresholds and `verify.py` unchanged (B7).
+- Deferred: accepted catch through LiveFeed in production (B6b with C5), real Apple token (C2), FEED_STALE from a real stall (A6), `make test-C`.
+
+Up Next: B6b production deploy (waiting on host/secrets/auth-dev decisions)
+
+### 2026-11-21 (hour ~14): B6b production deploy files
+
+- Human decisions: production runs on Mohamed's Mac, reached through a Cloudflare quick tunnel (HTTPS, cellular). Secrets generated on the host, `MBTA_API_KEY` pasted by hand, `/auth/dev` enabled in production, and A stops the standalone logger live when production starts writing.
+- Landed in `deploy/`: `env.example`, `init_env.sh` (writes gitignored `deploy/.env` with a fresh `JWT_SECRET` and DB password, prints neither, refuses to overwrite), `docker-compose.prod.yml` (project `tdex-prod`, volume `tdex_pg_prod`, `127.0.0.1:5433`), `run.sh` (prod DB, migrate, uvicorn on 127.0.0.1 with `FEED_EMBEDDED=1 FEED_WRITE=1`; reads only `deploy/.env`), `tunnel.sh` (cloudflared), `verify.sh` (writer age < 60 s, latest catches with ledger rows, `/me` coins == ledger sum), and a runbook `README.md`.
+- Dry run on the Windows dev box (stand-in for `run.sh`, which targets the macOS venv): prod DB up on 5433 beside dev 5432, migrate applied then skipped on rerun, `verify.sh` failed correctly with no writer, then passed (age 0, catch=40,discovery=80, `/me` 120 == ledger 120) after seeding one row; bad handle refused. Embedded writer not exercised: no MBTA key on this machine. Throwaway stack and env removed.
+- Deferred (needs Mohamed's Mac and C5): the B6 live run on a real train, the embedded writer taking over from A's logger.
+
+Up Next: B6 live run with Mohamed and C5, then B7 threshold review
+
+### 2026-11-22 (hour ~15): B6bb move A's logged history into production
+
+- Human facts: A's standalone logger runs on A's own computer against A's local DB, which holds every hour logged so far; production stays on Mohamed's Mac (`tdex-prod`, 127.0.0.1:5433). Without a move, production would start with empty `car_observations` and `cars` (rarity from minutes, UNKNOWN_CAR for unseen cars).
+- Landed in `deploy/`: `export_history.sh` (read-only, `default_transaction_read_only=on`; `car_observations`, `cars`, `stations` as CSV plus `manifest.txt` into `tdex_history_<stamp>.tar.gz`, stamp from the DB clock) and `import_history.sh` (production only, refuses if `tdex-prod` db is down; one psql session and one transaction, CSVs streamed inline as COPY FROM STDIN into staging tables; stations and car_observations ON CONFLICT DO NOTHING; cars upsert keeps the earliest `first_seen` and an existing tier; checks distinct cars and min(ts) against the manifest). `verify.sh` gained a history line. README rewritten around the cutover.
+- Cutover order: (1) Mac `run.sh`, wait for `verify.sh` writer < 60 s twice a minute apart; (2) A stops the logger; (3) A runs `export_history.sh`; (4) AirDrop/USB the file; (5) Mac `import_history.sh <file>`; (6) Mac rarity job against production; (7) Mac `verify.sh`.
+- Proof on this machine with a throwaway prod DB: import 1 inserted 45 of 50 observations (5 pre-seeded duplicates), A1 → first_seen 10:00 tier rare, A2 → first_seen 11:00 tier epic kept, A3 inserted; import 2 inserted 0 everywhere and counts plus a cars checksum were identical; red-proof without ON CONFLICT hit a unique violation and rolled back. Throwaway DB, volume, env and dev seed rows removed.
+
+Up Next: B6c run on Mohamed's Mac with A and C5
