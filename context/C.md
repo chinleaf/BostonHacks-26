@@ -204,3 +204,9 @@ Up Next: a real accepted catch from the phone (see C5), then C's M2 items.
 - **Location:** the fix reached the server 3 to 7 s old with the 30 s rule, against 15 s and 36 s (a resend) earlier.
 - This replaces the "simulated catch from the simulator" (id 5) as the first real catch; ids 11 (`b6c_probe`, simulated) stays a server-pipeline check only.
 - **Still open:** the production clone predates D7 and D8 (no `last_ridden_at` on the T-Dex, no `players` on the Leaderboard), the 4-digit label check (`select length(label), count(*) from cars group by 1`), the on-device underground check, `b6c_probe` showing on the Leaderboard, and the B6c entry in `context/B.md` (B's file). C13 and C14 are cut first.
+
+## Production updated to main for D7 (Nov 22, ~01:15 local)
+- `~/tdex-prod` fast-forwarded from `9fd85a9` to `bd74642` (`git merge --ff-only origin/main`; the only backend change was D7's `last_ridden_at` in `app/read/queries.py`, no migrations, no `deploy/` change). Only the API was restarted (SIGTERM, then `deploy/run.sh`); the tunnel is unchanged, so the URL is the same, because it only forwards to port 8000.
+- **Verified through the API as `damian`:** `GET /dex?line=green` returns caught cars `3624` and `3634` with `last_ridden_at` 06:02:01Z and 06:04:37Z; `line=blue` returns `0702` with `03:12:21Z`; `/me` coins 90, `cars_discovered` 3, `rank_all` 2. `car_observations` newest row 4 s old after the restart.
+- **Closed:** the open item "production predates D7". The T-Dex tiles now get "Nov 22 • 1 rides" and newest-first order.
+- **Still open:** D8's `players` is not on `main`, so the Leaderboard subtitle stays "total points"; `b6c_probe` (120 coins) outranks `damian` (90) on the board, which is why `rank_all` is 2.
