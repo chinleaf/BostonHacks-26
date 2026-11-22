@@ -150,3 +150,16 @@ Up Next: B6c / B7
 - Proof on a throwaway prod DB: car A9 only in `car_observations`; step 6 inserted its `cars` row and tiered it, 0 observed cars without a row, 0 null `tier_computed_at`; a second run inserted 0 with identical counts. Red-proof: rarity alone left A9 with no row (25 orphan observations); the full step 6 fixed it. Cleaned up.
 
 Up Next: B6c live run on Mohamed's Mac
+
+### 2026-11-22 (hour ~23): B7a read-only reject report for threshold review
+
+- Landed: `app/catch/reject_report.py` (`python -m app.catch.reject_report [--database-url URL] [--hours N] [--exclude-handle H ...] [--csv]`) and `tests/catch/test_reject_report.py`. Read-only is enforced (`default_transaction_read_only=on`); `--hours` is anchored to the newest catch's `server_ts`, never the clock; all aggregation is SQL with `percentile_disc`; `build_report()` returns plain data. Sections: header (DB host/name, window, current thresholds), verdicts and reasons in `ReasonCode` order, per-reason distance/accuracy/fix-age percentiles plus `train_here` share, TOO_FAR near-miss histogram vs `RADIUS_M` (800 m cap marked), accepted distances (how many over `RADIUS_M`, i.e. station-rule accepts), stale-fix ages, TOO_FAST accuracy. Empty sections print `(none)`.
+- Per-reason stats keep any unexpected reason group (appended after `ReasonCode` order) rather than silently dropping it; that is what makes the verdict-filter red-proof visible.
+- Tests: `make test-B` 238 passed (226 before). Red-proofs: no verdict filter (accepted rows leak in as a `None` group), `percentile_cont` (p10/p50/p90 = 190/550/910), and `--exclude-handle` ignored each fail; restored, pass.
+- Live (dev DB, 18 seeded rows under `b7a_seed`): full report as expected; `--exclude-handle b7a_seed --csv` gives `(none)` in every data section; seed removed (0 catches left).
+- Production, after B6c (humans, on Mohamed's Mac, prod clone, `wl/b-catch`):
+  `( set -a; . deploy/.env; set +a; export DATABASE_URL="postgresql://tdex:${PROD_DB_PASSWORD}@127.0.0.1:${PROD_DB_PORT:-5433}/tdex"; cd backend && .venv/bin/python -m app.catch.reject_report --exclude-handle b6c_probe )`
+  Add `--hours N` for recent play only and `--csv > rejects.csv` for a spreadsheet. Pick B7b's values from it.
+- Hazard 1 ("dev DB reachable from the LAN") was already corrected in `992eda4`: bound to 127.0.0.1 since B1c (`37e7db9`); recreate a `0.0.0.0:5432` container with `docker compose up -d db`.
+
+Up Next: B7b, once the humans pick values from the production report
