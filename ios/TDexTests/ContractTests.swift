@@ -89,11 +89,18 @@ struct ContractTests {
         #expect(mock == contract, "\(file) differs from contract/examples/variants/\(file)")
     }
 
-    @Test func variantsDecodeAsCatchResults() throws {
+    /// Each variant decodes with its own model: dex variants as `Dex`, catch variants as `CatchResult`.
+    @Test func variantsDecodeWithTheirOwnModels() throws {
         #expect(!variantFiles.isEmpty)
         for file in variantFiles {
             let data = try Data(contentsOf: variantsDir.appendingPathComponent(file))
-            _ = try TDexJSON.decoder.decode(CatchResult.self, from: data)
+            if file.hasPrefix("dex_") {
+                _ = try TDexJSON.decoder.decode(Dex.self, from: data)
+            } else if file.hasPrefix("catch_") {
+                _ = try TDexJSON.decoder.decode(CatchResult.self, from: data)
+            } else {
+                Issue.record("\(file) has no model: add one here")
+            }
         }
     }
 

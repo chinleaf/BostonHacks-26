@@ -117,6 +117,18 @@ final class DexTests: XCTestCase {
         XCTAssertEqual(shown.map(\.detailText), ["2 rides", "1 ride"])
     }
 
+    /// The real contract example D7 serves: the date and ride count come straight from `/dex`.
+    func testContractVariantWithLastRiddenAt() async throws {
+        let overrides: [MockRoute: MockResponse] = [.dex(line: "red"): .example("dex_red_with_last_ridden")]
+        let m = await model(overrides)
+        let shown = m.foundCars(for: .red)
+        XCTAssertEqual(shown.map(\.car.label), ["1704"])
+        XCTAssertEqual(shown.first?.car.lastRiddenAt, ISO8601DateFormatter().date(from: "2026-11-21T17:02:14Z"))
+        XCTAssertEqual(shown.first?.numberText, "No. 01")
+        XCTAssertEqual(shown.first?.detailText, "Nov 21 • 2 rides")
+        XCTAssertEqual(m.progressText(.red), "1 / 3 cars found")
+    }
+
     func testDatesReadInNewYorkTime() {
         // 03:46 UTC on Nov 22 is still the evening of Nov 21 in New York.
         let date = ISO8601DateFormatter().date(from: "2026-11-22T03:46:00Z")!
