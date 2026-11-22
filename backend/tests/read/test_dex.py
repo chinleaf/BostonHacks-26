@@ -8,7 +8,9 @@ from tests.read.conftest import auth_headers, example
 
 DEX_EXAMPLE = example("dex_red.json")
 DEX_KEYS = set(DEX_EXAMPLE)
-ROW_KEYS = set(DEX_EXAMPLE["cars"][0])
+# last_ridden_at is optional (added for C11). dex_red.json stays unchanged on purpose, so the
+# key is added here until the contract's variants/dex_red_with_last_ridden.json lands.
+ROW_KEYS = set(DEX_EXAMPLE["cars"][0]) | {"last_ridden_at"}
 
 # label, series, tier, tier_provisional, sorted by series then label
 RED = [
@@ -78,7 +80,21 @@ def test_caught_flags(client, users, handle, line):
         }
         for label, series, tier, provisional in LINES[line]
     ]
-    assert body["cars"] == expected
+    # last_ridden_at is checked by test_last_ridden_at.
+    rows = [{k: v for k, v in c.items() if k != "last_ridden_at"} for c in body["cars"]]
+    assert rows == expected
+
+
+def test_last_ridden_at(client, users):
+    # seed.py: alice caught 1704 twice, A1 2026-11-23T04:00:00Z then A3 2026-11-25T08:05:00Z.
+    alice = {c["label"]: c for c in get_dex(client, users["alice"], "red")["cars"]}
+    assert alice["1704"]["last_ridden_at"] == "2026-11-25T08:05:00Z"  # latest, not first
+    assert alice["1501"]["last_ridden_at"] == "2026-11-23T08:10:00Z"  # A2, single catch
+    assert alice["1705"]["last_ridden_at"] is None  # uncaught
+    # carol's only catch of 1812 (C3) was rejected: still uncaught, so null.
+    carol = {c["label"]: c for c in get_dex(client, users["carol"], "red")["cars"]}
+    assert carol["1812"]["caught"] is False
+    assert carol["1812"]["last_ridden_at"] is None
 
 
 def test_line_with_no_cars_is_empty(client, users):
