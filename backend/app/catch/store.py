@@ -17,7 +17,8 @@ from uuid import UUID
 import psycopg
 from psycopg.rows import dict_row
 
-from app.core.types import COINS, CatchRequest, PriorCatch, Tier, Verdict
+from app.catch.verify import StationContext
+from app.core.types import COINS, CatchRequest, PriorCatch, Tier, TrainObservation, Verdict
 
 # Copied once from contract/examples/catch_rejected_FEED_STALE.json; a test byte-compares it.
 FEED_STALE_MESSAGE = "MBTA data is delayed. Try again in a moment."
@@ -97,6 +98,7 @@ async def insert_catch(
     verdict: Verdict,
     now: datetime,
     is_discovery: bool,
+    context: StationContext | None = None,
 ) -> int | None:
     """Insert the catch. Returns its id, or None if the idempotency key already exists."""
     row = await _one(
@@ -105,14 +107,14 @@ async def insert_catch(
         insert into catches (
           user_id, car_label, idempotency_key, lat, lon, accuracy_m, fix_ts, server_ts,
           is_simulated, verdict, reason, vehicle_id, trip_id, station_id, min_distance_m,
-          tier_at_catch, is_discovery
+          tier_at_catch, is_discovery, nearest_station_id, train_here
         ) values (
           %(user_id)s, %(car_label)s, %(key)s, %(lat)s, %(lon)s, %(accuracy_m)s, %(fix_ts)s,
           %(server_ts)s, %(is_simulated)s, %(verdict)s, %(reason)s, %(vehicle_id)s,
           %(trip_id)s, %(station_id)s, %(min_distance_m)s,
           -- tier frozen at catch time; NULL for rejects and for unranked cars
           case when %(accepted)s then (select tier from cars where label = %(car_label)s) end,
-          %(is_discovery)s
+          %(is_discovery)s, %(nearest_station_id)s, %(train_here)s
         )
         on conflict (idempotency_key) do nothing
         returning id
@@ -135,6 +137,9 @@ async def insert_catch(
             "station_id": verdict.station_id,
             "min_distance_m": verdict.min_distance_m,
             "is_discovery": is_discovery,
+            # B8: NULL unless the router computed a context for this reject
+            "nearest_station_id": context.nearest_station_id if context else None,
+            "train_here": context.train_here if context else None,
         },
     )
     return None if row is None else row["id"]
@@ -197,7 +202,7 @@ async def build_response(conn: psycopg.AsyncConnection, row: Row, replay: bool) 
                 conn, "select name from stations where stop_id = %s limit 1", (station_id,)
             )
             station_name = st["name"] if st else None
-    return {
+    body = {
         "verdict": row["verdict"],
         "reason": row["reason"],
         "catch_id": row["id"],
@@ -212,3 +217,55 @@ async def build_response(conn: psycopg.AsyncConnection, row: Row, replay: bool) 
         "server_ts": _iso_z(row["server_ts"]),
         "replay": replay,
     }
+    if row.get("train_here") is not None:  # B8, appended after replay (E1); else omitted
+        body["nearest_station_id"] = row["nearest_station_id"]
+        body["train_here"] = row["train_here"]
+    return body
+
+
+async def fetch_nearby_observations(
+    conn: psycopg.AsyncConnection, parent_ids: set[str], since: datetime, until: datetime
+) -> list[TrainObservation]:
+    """Every observation in [since, until] whose stop belongs to one of these parent stations.
+
+    B8 needs "any train at this station", which the frozen FeedReader can't answer (and an
+    UNKNOWN_CAR has no car for trains_with_car), so this reads the table the single writer
+    fills. Grouped like A's LiveFeed: one observation per (ts, vehicle, trip, route, stop,
+    status, lat, lon), with its car labels. `exists`, not a join, because a parent serving
+    two lines has two stations rows. Callers pass both bounds; SQL now() is never used.
+    """
+    if not parent_ids:
+        return []
+    async with conn.cursor(row_factory=dict_row) as cur:
+        await cur.execute(
+            """
+            select o.ts, o.vehicle_id, o.trip_id, o.route_id, o.stop_id, o.current_status,
+                   o.lat, o.lon, array_agg(o.car_label order by o.car_label) as car_labels
+            from car_observations o
+            where o.ts between %(since)s and %(until)s
+              and exists (
+                select 1 from stations s
+                where s.stop_id = o.stop_id
+                  and coalesce(s.parent_stop_id, s.stop_id) = any(%(parents)s)
+              )
+            group by o.ts, o.vehicle_id, o.trip_id, o.route_id, o.stop_id, o.current_status,
+                     o.lat, o.lon
+            order by o.ts, o.vehicle_id
+            """,
+            {"since": since, "until": until, "parents": sorted(parent_ids)},
+        )
+        rows = await cur.fetchall()
+    return [
+        TrainObservation(
+            ts=r["ts"],
+            vehicle_id=r["vehicle_id"],
+            trip_id=r["trip_id"],
+            route_id=r["route_id"],
+            stop_id=r["stop_id"],
+            current_status=r["current_status"],
+            lat=r["lat"],
+            lon=r["lon"],
+            car_labels=tuple(r["car_labels"]),
+        )
+        for r in rows
+    ]

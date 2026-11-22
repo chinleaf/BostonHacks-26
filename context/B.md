@@ -131,3 +131,14 @@ Up Next: B6 live run with Mohamed and C5, then B7 threshold review
 - Proof on this machine with a throwaway prod DB: import 1 inserted 45 of 50 observations (5 pre-seeded duplicates), A1 → first_seen 10:00 tier rare, A2 → first_seen 11:00 tier epic kept, A3 inserted; import 2 inserted 0 everywhere and counts plus a cars checksum were identical; red-proof without ON CONFLICT hit a unique violation and rolled back. Throwaway DB, volume, env and dev seed rows removed.
 
 Up Next: B6c run on Mohamed's Mac with A and C5
+
+### 2026-11-22 (hour ~22): B8 station context on catch responses
+
+- Landed on `wl/b-catch` (contains E1 `a081e01` via the merge of `origin/main`): `UNKNOWN_CAR`, `NOT_RUNNING` and `TOO_FAR` rejects carry `nearest_station_id` and `train_here`, appended after `replay` exactly as E1's variants show; every other response omits them. Pure `station_context()` in `verify.py` (fix validity = the STALE_LOCATION rules, nearest parent, radius guard, `STOPPED_AT`/`INCOMING_AT` at that station or a 1-hop neighbor within `[fix_ts - WINDOW_BEFORE_FIX, now]`). `verify()`'s body is unchanged; its radius line is repeated in `_radius()` and a test proves both give the same accept/reject boundary. Accepted responses keep `station_id` (tested, unchanged).
+- Deviations from the plan's file list, both needed: `store.py` gets `fetch_nearby_observations()` (the frozen `FeedReader` has no "trains at a station" query, and `UNKNOWN_CAR` has no car for `trains_with_car`), and migration `200_catch_station_context.sql` stores the two values so a retry is byte-identical.
+- `current_status` in A's recorded hour: exactly `STOPPED_AT`, `INCOMING_AT`, `IN_TRANSIT_TO`, no nulls.
+- Tests: `make test-B` 226 passed (207 before), `make test` 382. Red-proofs: no window, no radius guard, context for every reason, and recomputing instead of storing each fail their tests; restored, pass.
+- Live (dev DB, TestClient with a real StationIndexImpl from seeded rows and a feed clocked at DB now()): unknown car at LIVE_A with a stopped train → `train_here: true`; at LIVE_B (3 km away) → `false`; both stored; seed cleaned up.
+- Deferred: the same two curls on production after B6c; the "player's nearest station" label for accepted catches (team decision) still needs its own prompt, since B8 keeps `verify()` frozen.
+
+Up Next: B6c / B7
