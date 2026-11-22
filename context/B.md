@@ -142,3 +142,11 @@ Up Next: B6c run on Mohamed's Mac with A and C5
 - Deferred: the same two curls on production after B6c; the "player's nearest station" label for accepted catches (team decision) still needs its own prompt, since B8 keeps `verify()` frozen.
 
 Up Next: B6c / B7
+
+### 2026-11-22 (hour ~22): B6bc runbook backfills cars before rarity and uses real /health
+
+- `deploy/run.sh jobs` (new subcommand, cutover step 6): against the production DB, with `run.sh`'s own `deploy/.env` and `DATABASE_URL`, it runs A's `python -m app.feed.backfill_cars`, then `python -m app.rarity.job`, then prints tier counts per line. Both of A's modules are called unchanged; both are idempotent (backfill only adds missing cars and only moves `first_seen` earlier; rarity recomputes the same tiers, only `tier_computed_at` advances). `jobs` needs only `PROD_DB_PASSWORD`; the server path still requires `JWT_SECRET` and `MBTA_API_KEY`. The venv is found under `bin/` or `Scripts/`.
+- README: step 6 is `deploy/run.sh jobs`; step 1 checks A6's real `/health` (`snapshot_age_s` < 15) as "API consuming", and keeps `verify.sh` as the proof rows land. Order of steps 1–5 and 7 unchanged.
+- Proof on a throwaway prod DB: car A9 only in `car_observations`; step 6 inserted its `cars` row and tiered it, 0 observed cars without a row, 0 null `tier_computed_at`; a second run inserted 0 with identical counts. Red-proof: rarity alone left A9 with no row (25 orphan observations); the full step 6 fixed it. Cleaned up.
+
+Up Next: B6c live run on Mohamed's Mac

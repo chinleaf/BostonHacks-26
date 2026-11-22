@@ -19,7 +19,7 @@ dev database on 5432 and never reads the repo-root `.env`.
 | `env.example` | Mac | Template for `deploy/.env` (gitignored by the root `.env` rule) |
 | `init_env.sh` | Mac | Creates `deploy/.env` with a fresh `JWT_SECRET` and DB password; prints neither |
 | `docker-compose.prod.yml` | Mac | The prod database: own project, volume and localhost-only port |
-| `run.sh` | Mac | Starts the prod DB, applies migrations, runs uvicorn on `127.0.0.1:$PORT` |
+| `run.sh` | Mac | Starts the prod DB, applies migrations, runs uvicorn on `127.0.0.1:$PORT`; `run.sh jobs` runs cutover step 6 |
 | `tunnel.sh` | Mac | Cloudflare quick tunnel to the API; prints the public `https://…trycloudflare.com` URL |
 | `verify.sh` | Mac | Live checks, read where the data lands (DB rows and `/me`) |
 | `export_history.sh` | A's computer | Read-only export of `car_observations`, `cars`, `stations` to one `.tar.gz` |
@@ -53,12 +53,18 @@ production starts writing **before** A's logger stops, and the history moves **a
    ```sh
    caffeinate -i deploy/run.sh               # terminal 1, leave running
    deploy/tunnel.sh                          # terminal 2, leave running; prints the URL
-   deploy/verify.sh                          # terminal 3: check 1 must show < 60
+   curl -s http://127.0.0.1:8000/health      # terminal 3: the API is consuming the stream
+   deploy/verify.sh                          # check 1 must show < 60
    sleep 60; deploy/verify.sh                # again 1 minute later: still < 60
    ```
 
-   Both runs must show the newest `car_observations` row under 60 s old. (Check 1 is all
-   that matters here; the script exits non-zero until both pass.)
+   - **API consuming:** A6's real `/health` must show `"snapshot_age_s"` under 15 (and
+     `"replay": false`). That's the live snapshot `/catch` checks; over 60 means `FEED_STALE`,
+     and `86400.0` means no feed at all.
+   - **Writer landing rows:** both `verify.sh` runs must show the newest `car_observations`
+     row under 60 s old. This is read from the DB, so it proves rows land, which `/health`'s
+     snapshot age alone does not. (Check 1 is all that matters here; the script exits
+     non-zero until both pass.)
 
 2. **A's computer: stop A's logger** (Ctrl-C on `make run-logger`). Nothing is lost: production
    has been writing since step 1.
@@ -84,15 +90,25 @@ production starts writing **before** A's logger stops, and the history moves **a
    It prints inserted / updated / in-file counts per table and ends with `OK`. Importing the
    same file again is safe and inserts 0.
 
-6. **Mac: recompute rarity against production**, so tiers reflect the whole history:
+6. **Mac: backfill cars, then recompute rarity, against production:**
 
    ```sh
-   ( set -a; . deploy/.env; set +a
-     export DATABASE_URL="postgresql://tdex:${PROD_DB_PASSWORD}@127.0.0.1:${PROD_DB_PORT:-5433}/tdex"
-     cd backend && .venv/bin/python -m app.rarity.job )
+   deploy/run.sh jobs
    ```
 
-   That's the same `DATABASE_URL` `run.sh` builds. It prints the database name, never the URL.
+   It uses the same `deploy/.env` and `DATABASE_URL` as `run.sh` and runs, in this order:
+
+   1. `python -m app.feed.backfill_cars`: a `cars` row for every car in `car_observations`.
+      A's older history has cars that never got one, and without a row a car gets no tier
+      and every catch of it is `UNKNOWN_CAR`.
+   2. `python -m app.rarity.job`: tiers every `cars` row from the whole history. It only
+      tiers cars that have a row, which is why the backfill must come first.
+   3. Tier counts per line (`line | tier | cars | not_computed`); `not_computed` must be 0.
+
+   Both jobs print the database name, never the URL, and both are safe to rerun: the
+   backfill only adds missing cars and only ever moves `first_seen` earlier, and the rarity
+   job recomputes the same tiers (only `tier_computed_at` advances). A car whose route maps to
+   no line is skipped by the backfill (`skipped_no_line` in its output).
 
 7. **Mac: verify.**
 
@@ -117,8 +133,8 @@ terminals 1 and 2). The prod DB keeps its data in the `tdex_pg_prod` volume.
    the catch row with `verdict = accepted` and its ledger rows, and `GET /me` coins equal to
    that user's ledger sum. It exits non-zero on any failure.
 
-Don't use `GET /health` as proof yet: it is still B1's stub and always reports
-`snapshot_age_s: 0`.
+`GET /health` (A6) is a second signal, not the proof: its `snapshot_age_s` says the API is
+consuming the stream; `verify.sh` says the rows landed.
 
 ## Stop and restart
 
