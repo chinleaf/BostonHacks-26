@@ -163,3 +163,14 @@ Up Next: B6c live run on Mohamed's Mac
 - Hazard 1 ("dev DB reachable from the LAN") was already corrected in `992eda4`: bound to 127.0.0.1 since B1c (`37e7db9`); recreate a `0.0.0.0:5432` container with `docker compose up -d db`.
 
 Up Next: B7b, once the humans pick values from the production report
+
+### 2026-11-22 (hour ~24): B9 accepted catches show the player's nearest station
+
+- Rule: an accepted catch's `station_id` is the parent station nearest the player's fix if the fix is within `_radius()` of it and it serves the car's line; otherwise the train's matched station, as before. The matched station is stored in the new `catches.matched_station_id` (migration `201`); it is not in the response.
+- Landed: `player_station()` in `verify.py` (pure; shares `_nearest_station()` with B8's `station_context()`, whose tests pass unchanged); `verify()`'s body untouched. The router reads `cars.line` for accepted catches; `insert_catch` stores both columns. Rejects are unchanged (SAME_TRAIN / DUPLICATE / TOO_FAST still store verify()'s matched station in `station_id`, as since B4) and store `matched_station_id` NULL. Retries return the stored value.
+- Note for D (and C8): `/cars/{label}`'s `first_catch.station_id` and `/me/stations` now show the player's station for new catches; older rows keep the train's station.
+- Tests: `make test-B` 249 passed (238 before). Red-proofs: storing `verdict.station_id` (station-rule accept labelled S1, not S0) and dropping the line check each fail; restored, pass.
+- Live (dev DB via TestClient, A's StationIndexImpl from seeded LIVE_A/LIVE_B with an edge, A's LiveFeed clocked at DB now()): 9991 caught at LIVE_A with the train at LIVE_B → accepted, `station_id` LIVE_A ("Live Alpha"); row `LIVE_A|LIVE_B`; seed removed.
+- Deferred: the same check on production after B6c. At M2 the captain should reword `contract/api.md`'s accepted `station_id` line (it says "the parent station of the matched train").
+
+Up Next: B6c / B7b

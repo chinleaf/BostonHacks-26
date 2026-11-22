@@ -19,7 +19,14 @@ from pydantic import AwareDatetime, BaseModel, Field
 from app.auth.deps import current_user
 from app.catch import store
 from app.catch import thresholds as T
-from app.catch.verify import CONTEXT_REASONS, StationContext, fix_is_valid, station_context, verify
+from app.catch.verify import (
+    CONTEXT_REASONS,
+    StationContext,
+    fix_is_valid,
+    player_station,
+    station_context,
+    verify,
+)
 from app.core.db import get_conn
 from app.core.types import ApiError, CatchRequest, FeedReader, ReasonCode, StationIndex
 from app.feed import get_feed, get_stations
@@ -110,8 +117,12 @@ async def post_catch(
         context = None
         if verdict.reason in CONTEXT_REASONS:  # even UNKNOWN_CAR: "No T nearby" wins
             context = await _station_context(conn, req, stations, now)
+        player_station_id = None
+        if verdict.accepted:  # B9: label the catch with the player's station when possible
+            line = await store.car_line(conn, req.car_label)
+            player_station_id = player_station(req, stations, line)
         catch_id = await store.insert_catch(
-            conn, user_id, req, verdict, now, is_discovery, context
+            conn, user_id, req, verdict, now, is_discovery, context, player_station_id
         )
         if catch_id is None:  # lost a race on the key despite the lock: return the winner
             return await _stored(conn, await store.find_by_key(conn, req.idempotency_key),

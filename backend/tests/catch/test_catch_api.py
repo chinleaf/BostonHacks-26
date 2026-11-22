@@ -11,12 +11,13 @@ import httpx
 import pytest
 
 from app.auth.router import CONTRACT_DIR
+from app.catch.router import stations_dep
 from app.core import db as core_db
-from app.core.types import COINS, Tier
+from app.core.types import COINS, Line, Station, Tier
 from app.main import app
 from tests.auth.conftest import _loop_factory
 from tests.catch.conftest import auth, payload
-from tests.catch.fakes import NOW, STATIONS, obs
+from tests.catch.fakes import NOW, STATIONS, FakeStations, obs, obs_at, point
 
 EXAMPLES = CONTRACT_DIR / "examples"
 RARE = COINS[Tier.RARE]  # conftest seeds 1704 and 1705 as rare (B5: coins by tier)
@@ -312,3 +313,81 @@ def test_b8_too_far_shape_matches_variant(client, db, b8, variant):
     assert list(body) == list(want)
     got_types = {k: type(body[k]) for k in CONTEXT_FIELDS}
     assert got_types == {k: type(want[k]) for k in CONTEXT_FIELDS}
+
+
+# --- B9: accepted catches show the player's nearest station ---------------------------------
+
+
+def stored_stations(db, catch_id):
+    return db.conn.execute(
+        "select station_id, matched_station_id from catches where id = %s", (catch_id,)
+    ).fetchone()
+
+
+# 6 -----------------------------------------------------------------------------------------
+def test_b9_station_rule_accept_shows_players_station(client, db, feed):
+    feed.observations = [obs(-1, "S1")]  # train at the next stop, 1 km away
+    body = post(client, db.token, payload(station="S0")).json()
+    assert body["verdict"] == "accepted"
+    assert (body["station_id"], body["station_name"]) == ("S0", "Station 0")
+    assert stored_stations(db, body["catch_id"]) == ("S0", "S1")
+
+
+# 7 -----------------------------------------------------------------------------------------
+def test_b9_distance_accept_off_station_keeps_matched(client, db, feed):
+    lat, lon = point("S0", north_m=2000)  # 2 km from every station
+    tlat, tlon = point("S0", north_m=2100)  # train 100 m away, no stop_id
+    feed.observations = [obs_at(-1, tlat, tlon)]
+    req = payload(station="S0")
+    req.update(lat=lat, lon=lon)
+    body = post(client, db.token, req).json()
+    assert body["verdict"] == "accepted"
+    sid, matched = stored_stations(db, body["catch_id"])
+    assert body["station_id"] == sid == matched  # no player station: same as before B9
+
+
+# 8 -----------------------------------------------------------------------------------------
+def test_b9_players_station_on_another_line_keeps_matched(client, db, feed):
+    db.conn.execute(
+        "insert into cars (label, line, series, first_seen, tier)"
+        " values ('1800', 'orange', '18', %s, 'rare')",
+        (NOW - timedelta(days=30),),
+    )
+    feed.observations = [obs(-1, "S1", cars=("1800",))]
+    body = post(client, db.token, payload(station="S0", car_label="1800")).json()
+    assert body["verdict"] == "accepted"
+    assert body["station_id"] == "S1"  # S0 serves red only; the car is orange
+    assert stored_stations(db, body["catch_id"]) == ("S1", "S1")
+
+
+# 9 -----------------------------------------------------------------------------------------
+class _ElsewhereStations(FakeStations):
+    """Every station serves Orange only, so no red car would get a player station now."""
+
+    def nearest(self, lat, lon):
+        s = super().nearest(lat, lon)
+        return Station(s.stop_id, s.name, s.lat, s.lon, frozenset({Line.ORANGE}))
+
+
+def test_b9_retry_is_byte_identical_and_not_recomputed(client, db, feed):
+    feed.observations = [obs(-1, "S1")]
+    body = payload(station="S0")
+    first = post(client, db.token, body)
+    assert first.json()["station_id"] == "S0"
+    assert post(client, db.token, body).content == first.content
+    # Recomputing now would give no player station (S1, the matched one): the stored S0 wins.
+    app.dependency_overrides[stations_dep] = _ElsewhereStations
+    assert post(client, db.token, body).content == first.content
+    assert db.count("catches") == 1
+
+
+# 10 ----------------------------------------------------------------------------------------
+def test_b9_rejects_store_no_matched_station(client, db, feed):
+    too_far = post(client, db.token, payload(station="S2")).json()
+    assert too_far["reason"] == "TOO_FAR"
+    assert stored_stations(db, too_far["catch_id"]) == (None, None)
+    assert post(client, db.token, payload()).json()["verdict"] == "accepted"
+    same_train = post(client, db.token, payload(car_label="1705")).json()
+    assert same_train["reason"] == "SAME_TRAIN"
+    # station_id on this reject is verify()'s matched station, stored as before B9.
+    assert stored_stations(db, same_train["catch_id"]) == ("S0", None)
