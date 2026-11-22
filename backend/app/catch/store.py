@@ -81,6 +81,11 @@ async def accepted_priors(
     ]
 
 
+async def car_line(conn: psycopg.AsyncConnection, label: str) -> str | None:
+    row = await _one(conn, "select line from cars where label = %s", (label,))
+    return None if row is None else row["line"]
+
+
 async def has_accepted(conn: psycopg.AsyncConnection, user_id: int, car_label: str) -> bool:
     row = await _one(
         conn,
@@ -99,6 +104,7 @@ async def insert_catch(
     now: datetime,
     is_discovery: bool,
     context: StationContext | None = None,
+    player_station_id: str | None = None,
 ) -> int | None:
     """Insert the catch. Returns its id, or None if the idempotency key already exists."""
     row = await _one(
@@ -107,14 +113,14 @@ async def insert_catch(
         insert into catches (
           user_id, car_label, idempotency_key, lat, lon, accuracy_m, fix_ts, server_ts,
           is_simulated, verdict, reason, vehicle_id, trip_id, station_id, min_distance_m,
-          tier_at_catch, is_discovery, nearest_station_id, train_here
+          tier_at_catch, is_discovery, nearest_station_id, train_here, matched_station_id
         ) values (
           %(user_id)s, %(car_label)s, %(key)s, %(lat)s, %(lon)s, %(accuracy_m)s, %(fix_ts)s,
           %(server_ts)s, %(is_simulated)s, %(verdict)s, %(reason)s, %(vehicle_id)s,
           %(trip_id)s, %(station_id)s, %(min_distance_m)s,
           -- tier frozen at catch time; NULL for rejects and for unranked cars
           case when %(accepted)s then (select tier from cars where label = %(car_label)s) end,
-          %(is_discovery)s, %(nearest_station_id)s, %(train_here)s
+          %(is_discovery)s, %(nearest_station_id)s, %(train_here)s, %(matched_station_id)s
         )
         on conflict (idempotency_key) do nothing
         returning id
@@ -134,7 +140,12 @@ async def insert_catch(
             "reason": verdict.reason.value if verdict.reason else None,
             "vehicle_id": verdict.vehicle_id,
             "trip_id": verdict.trip_id,
-            "station_id": verdict.station_id,
+            # B9: an accepted catch is labelled with the player's station when there is one;
+            # the train's matched station is kept in matched_station_id. Rejects unchanged.
+            "station_id": (player_station_id or verdict.station_id)
+            if verdict.accepted
+            else verdict.station_id,
+            "matched_station_id": verdict.station_id if verdict.accepted else None,
             "min_distance_m": verdict.min_distance_m,
             "is_discovery": is_discovery,
             # B8: NULL unless the router computed a context for this reject

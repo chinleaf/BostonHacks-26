@@ -15,9 +15,15 @@ import pytest
 
 from app.catch import thresholds as T
 from app.catch.geo import haversine_m
-from app.catch.verify import StationContext, _radius, station_context, verify
+from app.catch.verify import (
+    StationContext,
+    _radius,
+    player_station,
+    station_context,
+    verify,
+)
 from app.catch.verify_cli import run
-from app.core.types import ReasonCode
+from app.core.types import Line, ReasonCode, Station
 from tests.catch.fakes import (
     NOW,
     STATIONS,
@@ -425,3 +431,38 @@ def test_radius_helper_matches_verify(accuracy_m):
         lat, lon = point(base, north_m=_radius(req) + delta)
         v = verify(req, FakeFeed([obs_at(-1, lat, lon)]), FakeStations(), [], True, NOW)
         assert v.accepted is accepted, (accuracy_m, delta, v.reason)
+
+
+# --- B9: player_station ------------------------------------------------------------------------
+
+
+def test_b9_player_at_station_within_radius():
+    assert player_station(fix("S0", -1), FakeStations(), "red") == "S0"
+
+
+def test_b9_fix_far_from_any_station():
+    assert player_station(fix("S0", -1, offset_north_m=2000), FakeStations(), "red") is None
+
+
+class OrangeOnlyStations(FakeStations):
+    """FakeStations whose stations serve only the Orange line."""
+
+    def nearest(self, lat, lon):
+        s = super().nearest(lat, lon)
+        return Station(s.stop_id, s.name, s.lat, s.lon, frozenset({Line.ORANGE}))
+
+
+def test_b9_nearest_station_on_another_line():
+    req = fix("S0", -1)
+    assert player_station(req, OrangeOnlyStations(), "red") is None
+    assert player_station(req, OrangeOnlyStations(), "orange") == "S0"
+
+
+@pytest.mark.parametrize("accuracy_m,expected", [(400.0, "S0"), (20.0, None)])
+def test_b9_accuracy_widens_radius_up_to_cap(accuracy_m, expected):
+    req = fix("S0", -1, accuracy_m=accuracy_m, offset_north_m=600)  # radius 800 vs 400
+    assert player_station(req, FakeStations(), "red") == expected
+
+
+def test_b9_no_line_no_player_station():
+    assert player_station(fix("S0", -1), FakeStations(), None) is None

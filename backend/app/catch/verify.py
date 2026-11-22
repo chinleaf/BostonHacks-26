@@ -18,6 +18,7 @@ from app.core.types import (
     FeedReader,
     PriorCatch,
     ReasonCode,
+    Station,
     StationIndex,
     TrainObservation,
     Verdict,
@@ -179,6 +180,12 @@ def _radius(req: CatchRequest) -> float:
     return min(max(T.RADIUS_M, T.ACCURACY_MULT * req.accuracy_m), T.ACCURACY_MULT * T.RADIUS_M)
 
 
+def _nearest_station(req: CatchRequest, stations: StationIndex) -> tuple[Station | None, bool]:
+    """The parent station nearest the fix, and whether the fix is within _radius() of it."""
+    p = stations.nearest(req.lat, req.lon)
+    return p, p is not None and haversine_m(req.lat, req.lon, p.lat, p.lon) <= _radius(req)
+
+
 def fix_is_valid(req: CatchRequest, now: datetime) -> bool:
     """The STALE_LOCATION rules: not older than FIX_MAX_AGE, not further ahead than FIX_MAX_FUTURE."""
     return not (now - req.fix_ts > T.FIX_MAX_AGE or req.fix_ts - now > T.FIX_MAX_FUTURE)
@@ -193,11 +200,11 @@ def station_context(req: CatchRequest, stations: StationIndex,
     """
     if not fix_is_valid(req, now):
         return None
-    p = stations.nearest(req.lat, req.lon)
+    p, inside = _nearest_station(req, stations)
     if p is None:
         return StationContext(None, False)
     # Same guard as verify()'s station rule: a fix far off the line never sees "train here".
-    if haversine_m(req.lat, req.lon, p.lat, p.lon) > _radius(req):
+    if not inside:
         return StationContext(p.stop_id, False)
     near = stations.neighbors(p.stop_id, T.STATION_HOPS)
     start = req.fix_ts - T.WINDOW_BEFORE_FIX
@@ -209,3 +216,21 @@ def station_context(req: CatchRequest, stations: StationIndex,
         for o in nearby
     )
     return StationContext(p.stop_id, train_here)
+
+
+# --- B9: an accepted catch is labelled with the player's station ---------------------------
+
+
+def player_station(req: CatchRequest, stations: StationIndex, line: str | None) -> str | None:
+    """The parent station nearest the player's fix, if the fix is within _radius() of it and
+    that station serves the car's line; else None (the caller then keeps the matched station).
+
+    Human decision (B9): underground, the last good fix is usually the boarding platform, so
+    this reads as "where I caught it", unlike the train's reported (often next) stop. Pure.
+    """
+    p, inside = _nearest_station(req, stations)
+    if p is None or not inside or line is None:
+        return None
+    if line not in {served.value for served in p.lines}:
+        return None
+    return p.stop_id

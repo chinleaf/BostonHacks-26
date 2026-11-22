@@ -38,7 +38,7 @@ Up Next: B3 `verify()` as a pure function
 
 Each machine runs its own dev-only TimescaleDB (`docker compose`, service `db`). Nothing is shared between teammates. Known hazards, worst first:
 
-1. **The database is reachable from the LAN.** `docker-compose.yml` publishes `"5432:5432"` on every interface, and the `tdex`/`tdex` login is committed, so anyone on the venue Wi-Fi can connect. The fix is `"127.0.0.1:5432:5432"`. The compose file is frozen, so the merge captain must change it on `main`. Until then, stop the container (`docker compose stop db`) when you aren't testing.
+1. **The database used to be reachable from the LAN. Fixed on `main` by B1c (`37e7db9`).** `docker-compose.yml` now publishes `"127.0.0.1:5432:5432"`, so the committed `tdex`/`tdex` login only works from the same machine. A container created before B1c still listens on every interface until it is recreated: if `docker compose ps` shows `0.0.0.0:5432`, run `docker compose up -d db` (the data volume persists). Rechecked 2026-11-22 on the Windows dev machine: `127.0.0.1:5432` connects, and the Wi-Fi IP is refused. Production (`deploy/docker-compose.prod.yml`, project `tdex-prod`) is a separate project and also binds `127.0.0.1` only.
 2. **Tests on one checkout collide.** B's tests (`tests/auth`) and D's tests (`tests/read`) both truncate `users`, `catches` and `coin_ledger`. If two agents run them against the same `tdex_test` at once, they wipe each other's rows mid-run and fail at random. Give each workload its own test DB, e.g. `TEST_DATABASE_URL=postgresql://tdex:tdex@127.0.0.1:5432/tdex_test_b` (B's conftest creates the database if it is missing).
 3. **The schema drifts across branches.** The volume persists, and `schema_migrations` remembers files applied on other branches (`migrate.py` warns "recorded but missing on disk"). Run `make db-reset && make migrate` after switching branches, and always at M1/M2.
 4. **Port 5432 may be taken.** A natively installed Postgres on 5432 makes `db-up` fail, or your app connects to the wrong server. Stop the native service, or remap the port locally without committing the change.
@@ -162,3 +162,26 @@ Up Next: B6c live run on Mohamed's Mac
 ### 2026-11-22 (B6c, live): real catches in production
 
 - Done-condition 7: Nov 22, two real catches from an iPhone as `damian` at Boston University Central (catches 14 and 16, cars 3624 and 3634, not simulated). Ledger `catch`=10 and `discovery`=20 each. `/me` coins 90 = ledger sum 90, including <the third accepted catch, from the query above>. `car_observations` show the car stopped at the stop within about 4 s of the fix. `SAME_TRAIN` rejected the coupled cars 3857 and 3894, and `UNKNOWN_CAR` rejected 8493; none paid. `deploy/verify.sh damian` OK.
+### 2026-11-22 (hour ~23): B7a read-only reject report for threshold review
+
+- Landed: `app/catch/reject_report.py` (`python -m app.catch.reject_report [--database-url URL] [--hours N] [--exclude-handle H ...] [--csv]`) and `tests/catch/test_reject_report.py`. Read-only is enforced (`default_transaction_read_only=on`); `--hours` is anchored to the newest catch's `server_ts`, never the clock; all aggregation is SQL with `percentile_disc`; `build_report()` returns plain data. Sections: header (DB host/name, window, current thresholds), verdicts and reasons in `ReasonCode` order, per-reason distance/accuracy/fix-age percentiles plus `train_here` share, TOO_FAR near-miss histogram vs `RADIUS_M` (800 m cap marked), accepted distances (how many over `RADIUS_M`, i.e. station-rule accepts), stale-fix ages, TOO_FAST accuracy. Empty sections print `(none)`.
+- Per-reason stats keep any unexpected reason group (appended after `ReasonCode` order) rather than silently dropping it; that is what makes the verdict-filter red-proof visible.
+- Tests: `make test-B` 238 passed (226 before). Red-proofs: no verdict filter (accepted rows leak in as a `None` group), `percentile_cont` (p10/p50/p90 = 190/550/910), and `--exclude-handle` ignored each fail; restored, pass.
+- Live (dev DB, 18 seeded rows under `b7a_seed`): full report as expected; `--exclude-handle b7a_seed --csv` gives `(none)` in every data section; seed removed (0 catches left).
+- Production, after B6c (humans, on Mohamed's Mac, prod clone, `wl/b-catch`):
+  `( set -a; . deploy/.env; set +a; export DATABASE_URL="postgresql://tdex:${PROD_DB_PASSWORD}@127.0.0.1:${PROD_DB_PORT:-5433}/tdex"; cd backend && .venv/bin/python -m app.catch.reject_report --exclude-handle b6c_probe )`
+  Add `--hours N` for recent play only and `--csv > rejects.csv` for a spreadsheet. Pick B7b's values from it.
+- Hazard 1 ("dev DB reachable from the LAN") was already corrected in `992eda4`: bound to 127.0.0.1 since B1c (`37e7db9`); recreate a `0.0.0.0:5432` container with `docker compose up -d db`.
+
+Up Next: B7b, once the humans pick values from the production report
+
+### 2026-11-22 (hour ~24): B9 accepted catches show the player's nearest station
+
+- Rule: an accepted catch's `station_id` is the parent station nearest the player's fix if the fix is within `_radius()` of it and it serves the car's line; otherwise the train's matched station, as before. The matched station is stored in the new `catches.matched_station_id` (migration `201`); it is not in the response.
+- Landed: `player_station()` in `verify.py` (pure; shares `_nearest_station()` with B8's `station_context()`, whose tests pass unchanged); `verify()`'s body untouched. The router reads `cars.line` for accepted catches; `insert_catch` stores both columns. Rejects are unchanged (SAME_TRAIN / DUPLICATE / TOO_FAST still store verify()'s matched station in `station_id`, as since B4) and store `matched_station_id` NULL. Retries return the stored value.
+- Note for D (and C8): `/cars/{label}`'s `first_catch.station_id` and `/me/stations` now show the player's station for new catches; older rows keep the train's station.
+- Tests: `make test-B` 249 passed (238 before). Red-proofs: storing `verdict.station_id` (station-rule accept labelled S1, not S0) and dropping the line check each fail; restored, pass.
+- Live (dev DB via TestClient, A's StationIndexImpl from seeded LIVE_A/LIVE_B with an edge, A's LiveFeed clocked at DB now()): 9991 caught at LIVE_A with the train at LIVE_B → accepted, `station_id` LIVE_A ("Live Alpha"); row `LIVE_A|LIVE_B`; seed removed.
+- Deferred: the same check on production after B6c. At M2 the captain should reword `contract/api.md`'s accepted `station_id` line (it says "the parent station of the matched train").
+
+Up Next: B6c / B7b
