@@ -2,8 +2,8 @@ import Testing
 @testable import TDex
 
 struct ShellTests {
-    @Test func tabsAreCatchDexLeaderboardInOrder() {
-        #expect(AppTab.allCases.map(\.title) == ["Catch", "Dex", "Leaderboard"])
+    @Test func tabsAreMapTDexLeaderboardInOrder() {
+        #expect(AppTab.allCases.map(\.title) == ["Map", "T-Dex", "Leaderboard"])
     }
 
     @Test func tabIconsAreDistinct() {

@@ -10,6 +10,7 @@ protocol APIClient: Sendable {
     func signInDev(handle: String) async throws -> AuthToken
     func submitCatch(_ request: CatchRequest) async throws -> CatchResult
     func me() async throws -> Me
+    func myStations() async throws -> MeStations
     func dex(line: Line) async throws -> Dex
     func car(label: String) async throws -> CarDetail
     func leaderboard(window: LeaderboardWindow, metric: LeaderboardMetric) async throws -> Leaderboard
@@ -40,6 +41,10 @@ struct HTTPAPIClient: APIClient {
 
     func me() async throws -> Me {
         try await perform(get("/me"))
+    }
+
+    func myStations() async throws -> MeStations {
+        try await perform(get("/me/stations"))
     }
 
     func dex(line: Line) async throws -> Dex {

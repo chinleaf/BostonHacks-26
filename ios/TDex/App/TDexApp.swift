@@ -5,6 +5,7 @@ import SwiftUI
 struct TDexApp: App {
     @State private var auth: AuthSession
     @State private var location = LocationProvider(manager: CLLocationManager())
+    @State private var router = AppRouter()
     private let client: any APIClient
 
     init() {
@@ -46,6 +47,7 @@ struct TDexApp: App {
             }
             .environment(auth)
             .environment(location)
+            .environment(router)
             .environment(\.apiClient, client)
         }
     }
