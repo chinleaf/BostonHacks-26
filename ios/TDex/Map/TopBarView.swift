@@ -5,6 +5,8 @@ struct TopBarView: View {
     let percentText: String
     let progress: Double
     let onTrophy: () -> Void
+    /// Hidden: a long press on the points pill signs out, so a demo can switch users. The design has no sign-out control.
+    var onSignOut: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -12,6 +14,8 @@ struct TopBarView: View {
                 .font(.headline.monospacedDigit())
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .background(.thinMaterial, in: Capsule())
+                .onLongPressGesture(minimumDuration: 1.0) { onSignOut?() }
+                .accessibilityAction(named: "Sign out") { onSignOut?() }
             HStack(spacing: 8) {
                 ZStack {
                     Circle().stroke(Color.secondary.opacity(0.3), lineWidth: 4)

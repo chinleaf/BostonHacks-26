@@ -159,6 +159,32 @@ struct AuthTests {
         #expect(body == ["handle": "mo"])
     }
 
+    @Test func signOutThenSignInAsAnotherUser() async throws {
+        let service = "com.bostonhacks26.TDex.test.\(UUID().uuidString)"
+        let store = KeychainTokenStore(service: service)
+        defer { try? store.delete() }
+        let transport = MockTransport()
+        let session = AuthSession(store: store)
+        try await session.signInDev(handle: "mo", using: HTTPAPIClient.mock(transport))
+        #expect(session.isSignedIn)
+
+        session.signOut()
+        #expect(session.isSignedIn == false)
+        #expect(try store.read() == nil)
+        // A relaunch stays signed out: the token is really gone, not just hidden.
+        #expect(AuthSession(store: KeychainTokenStore(service: service)).isSignedIn == false)
+
+        try await session.signInDev(handle: "demo", using: HTTPAPIClient.mock(transport))
+        #expect(session.isSignedIn)
+        let requests = await transport.requests
+        var bodies: [[String: String]] = []
+        for request in requests {
+            let data = try #require(request.httpBody)
+            bodies.append(try #require(try JSONSerialization.jsonObject(with: data) as? [String: String]))
+        }
+        #expect(bodies == [["handle": "mo"], ["handle": "demo"]])
+    }
+
     @Test func writeFailureLeavesSignedOut() async {
         let session = AuthSession(store: FailingWriteStore())
         await #expect(throws: KeychainError.self) {

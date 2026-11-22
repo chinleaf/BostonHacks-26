@@ -5,6 +5,7 @@ import SwiftUI
 struct MapRootView: View {
     @Environment(\.apiClient) private var client
     @Environment(AppRouter.self) private var router
+    @Environment(AuthSession.self) private var auth
     @Environment(LocationProvider.self) private var location
     @State private var model: MapViewModel
     @State private var catchVM: CatchViewModel
@@ -47,7 +48,8 @@ struct MapRootView: View {
                 pointsText: model.pointsText,
                 percentText: model.percentText,
                 progress: Double(model.completedPercent ?? 0) / 100,
-                onTrophy: { router.openLeaderboard() })
+                onTrophy: { router.openLeaderboard() },
+                onSignOut: { auth.signOut() })
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
