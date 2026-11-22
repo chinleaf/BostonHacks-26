@@ -26,13 +26,24 @@ def test_d_may_not_touch_xcode_project():
     assert v("wl/d-collection", "ios/TDex.xcodeproj/project.pbxproj") != []
 
 
-def test_d_owns_collection_views():
-    assert v("wl/d-collection", "ios/TDex/Collection/DexRootView.swift") == []
-
-
-def test_c_deny_excludes_collection():
-    assert v("wl/c-ios-catch", "ios/TDex/Collection/DexRootView.swift") != []
+# E1: Collection/ moved from D to C (these replace the M0 "D owns Collection" cases).
+def test_c_owns_collection_after_e1():
+    assert v("wl/c-ios-catch", "ios/TDex/Collection/DexRootView.swift") == []
+    assert v("wl/c-ios-catch", "ios/TDexTests/Collection/DexTests.swift") == []
     assert v("wl/c-ios-catch", "ios/TDex/Catch/CatchRootView.swift") == []
+
+
+def test_d_may_not_touch_collection_after_e1():
+    assert v("wl/d-collection", "ios/TDex/Collection/DexRootView.swift") != []
+    assert v("wl/d-collection", "ios/TDexTests/Collection/DexTests.swift") != []
+
+
+def test_d_still_owns_queries_after_e1():
+    assert v("wl/d-collection", "backend/app/read/queries.py") == []
+
+
+def test_c_still_may_not_touch_read_router_after_e1():
+    assert v("wl/c-ios-catch", "backend/app/read/router.py") != []
 
 
 def test_c_owns_stations_carve_out():
