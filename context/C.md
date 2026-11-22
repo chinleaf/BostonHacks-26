@@ -193,3 +193,14 @@ Up Next: a real accepted catch from the phone (see C5), then C's M2 items.
 - On the iPhone (Dark Mode) the T-Dex and Leaderboard text was white on white. Both screens use hard-coded white cards and a cream background with default `.primary` text, which turns white in Dark Mode. The design is light only. `DexRootView` and `LeaderboardRootView` now set `.environment(\.colorScheme, .light)`.
 - Verified: the human confirmed on the phone that the design looks right. Full suite on iPhone 17: 182 passed, 0 failed. No automated test covers Dark Mode, and I could not capture a Dark Mode simulator screenshot (the simulator stopped at sign-in).
 - The T-Dex shows one Blue car for `damian` because production holds one accepted catch for him (car `0702`). That is the data, not a bug.
+
+## B6c done-condition 7: real catches from the phone on a real train (Nov 22, ~01:10 local)
+- **Verified downstream, against production (invariant 7).** Two accepted catches from the iPhone as `damian`, `is_simulated = false`, on the Green Line B branch at Boston University Central (`place-bucen`):
+  - `catches` id 14, car `3624`, vehicle `G-10045`, trip `77655907`, accuracy 11.8 m, nearest train 19 m, `fix_ts` 06:01:54 → `server_ts` 06:02:01 (fix 7 s old), tier common, discovery. Ledger rows 5 and 6: `catch=10`, `discovery=20`.
+  - `catches` id 16, car `3634`, vehicle `G-10126`, accuracy 14.2 m, nearest train 9 m, fix 3 s old, tier common, discovery. Ledger rows 7 and 8: `catch=10`, `discovery=20`.
+  - `car_observations` agree: 3624 was `INCOMING_AT`, then `STOPPED_AT` at stop 70145 at 06:01:58, about 4 s after the fix, at 42.35011, -71.10722. 3634 was `STOPPED_AT` at 70144 at 06:04:27.
+  - `deploy/verify.sh damian`: writer 4 s old, `/me` coins 90 = ledger sum 90, OK.
+- **Rejects, all correct and none paid:** ids 15 (`3857`) and 17 (`3894`) `SAME_TRAIN`: each is a second car on the train just caught (same `vehicle_id`), so the anti-cheat took them as intended. Id 18 (`8493`) `UNKNOWN_CAR` (not a car on the feed). None created a ledger row.
+- **Location:** the fix reached the server 3 to 7 s old with the 30 s rule, against 15 s and 36 s (a resend) earlier.
+- This replaces the "simulated catch from the simulator" (id 5) as the first real catch; ids 11 (`b6c_probe`, simulated) stays a server-pipeline check only.
+- **Still open:** the production clone predates D7 and D8 (no `last_ridden_at` on the T-Dex, no `players` on the Leaderboard), the 4-digit label check (`select length(label), count(*) from cars group by 1`), the on-device underground check, `b6c_probe` showing on the Leaderboard, and the B6c entry in `context/B.md` (B's file). C13 and C14 are cut first.
