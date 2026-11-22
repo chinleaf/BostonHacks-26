@@ -85,8 +85,10 @@ Optional fields (added after M1 in E1, for the T-Dex iOS design). They are **abs
 B8 ships**, and clients must work without them:
 
 - **Accepted:** `station_id` is already a required key of every catch response (above): on
-  an accepted catch it is the parent station of the matched train, as in
-  `catch_accepted.json`. E1 adds nothing new here; see
+  an accepted catch it is the parent station nearest the player's fix when the fix is
+  within the match radius and that station serves the car's line, else the matched train's
+  station, as in `catch_accepted.json`. `station_name` is looked up at response time, not
+  stored. E1 adds nothing new here; see
   `variants/catch_accepted_with_station.json`.
 - **Rejected with reason `UNKNOWN_CAR`, `NOT_RUNNING` or `TOO_FAR`**, when the fix is valid:
   - `nearest_station_id` (string): the parent station nearest the player's fix.
